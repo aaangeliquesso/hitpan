@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -105,137 +108,146 @@ export function AddWishlistItemModal({
       transparent
       visible={visible}
     >
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.overlay}
+      >
         <SafeAreaView edges={['bottom']} style={styles.sheet}>
-          <View style={styles.header}>
-            <View>
-              <Text style={styles.title}>Add wishlist item</Text>
-              <Text style={styles.subtitle}>Save something for later.</Text>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.header}>
+              <View>
+                <Text style={styles.title}>Add wishlist item</Text>
+                <Text style={styles.subtitle}>Save something for later.</Text>
+              </View>
+              <Pressable
+                accessibilityLabel="Close add wishlist item form"
+                accessibilityRole="button"
+                disabled={saving}
+                onPress={cancelForm}
+                style={styles.closeButton}
+              >
+                <Ionicons color={colors.neutralIcon} name="close" size={22} />
+              </Pressable>
             </View>
-            <Pressable
-              accessibilityLabel="Close add wishlist item form"
-              accessibilityRole="button"
-              disabled={saving}
-              onPress={cancelForm}
-              style={styles.closeButton}
-            >
-              <Ionicons color={colors.neutralIcon} name="close" size={22} />
-            </Pressable>
-          </View>
 
-          <Text style={styles.label}>
-            Item name <Text style={styles.requiredMark}>*</Text>
-          </Text>
-          <TextInput
-            editable={!saving}
-            maxLength={50}
-            onChangeText={(value) => {
-              setItemName(value);
-              if (value.trim()) {
-                setNameWarning(null);
-              }
-              setError(null);
-            }}
-            placeholder="What would you like?"
-            placeholderTextColor={colors.mutedText}
-            returnKeyType="done"
-            style={[
-              styles.input,
-              nameWarning && styles.inputWarning,
-              nameWarning && styles.inputWithWarning,
-            ]}
-            value={itemName}
-          />
-          {nameWarning ? (
-            <View style={styles.nameWarning}>
-              <Ionicons
-                color={FIELD_WARNING_COLOR}
-                name="information-circle-outline"
-                size={15}
-              />
-              <Text accessibilityRole="alert" style={styles.warningText}>
-                {nameWarning}
-              </Text>
-            </View>
-          ) : null}
-
-          <View style={styles.toggleRow}>
-            <View
+            <Text style={styles.label}>
+              Item name <Text style={styles.requiredMark}>*</Text>
+            </Text>
+            <TextInput
+              editable={!saving}
+              maxLength={50}
+              onChangeText={(value) => {
+                setItemName(value);
+                if (value.trim()) {
+                  setNameWarning(null);
+                }
+                setError(null);
+              }}
+              onSubmitEditing={() => void submit()}
+              placeholder="What would you like?"
+              placeholderTextColor={colors.mutedText}
+              returnKeyType="done"
               style={[
-                styles.toggleItem,
-                isBought && styles.boughtToggleActive,
+                styles.input,
+                nameWarning && styles.inputWarning,
+                nameWarning && styles.inputWithWarning,
               ]}
-            >
-              <View style={styles.toggleText}>
-                <Text style={styles.toggleTitle}>Bought</Text>
-                <Text style={styles.toggleHint}>
-                  {isBought ? '✓ Bought' : '× Not bought'}
+              value={itemName}
+            />
+            {nameWarning ? (
+              <View style={styles.nameWarning}>
+                <Ionicons
+                  color={FIELD_WARNING_COLOR}
+                  name="information-circle-outline"
+                  size={15}
+                />
+                <Text accessibilityRole="alert" style={styles.warningText}>
+                  {nameWarning}
                 </Text>
               </View>
-              <Switch
-                accessibilityLabel="Mark item as bought"
-                disabled={saving}
-                onValueChange={setIsBought}
-                thumbColor={colors.switchThumb}
-                trackColor={{
-                  false: colors.switchInactive,
-                  true: colors.wishlistBought,
-                }}
-                value={isBought}
-              />
-            </View>
-            <View
-              style={[styles.toggleItem, isNeed && styles.needToggleActive]}
-            >
-              <View style={styles.toggleText}>
-                <Text style={styles.toggleTitle}>Need</Text>
-                <Text style={styles.toggleHint}>
-                  {isNeed ? '✓ Need' : '× Not a need'}
-                </Text>
-              </View>
-              <Switch
-                accessibilityLabel="Mark item as a need"
-                disabled={saving}
-                onValueChange={setIsNeed}
-                thumbColor={colors.switchThumb}
-                trackColor={{
-                  false: colors.switchInactive,
-                  true: colors.wishlistNeed,
-                }}
-                value={isNeed}
-              />
-            </View>
-          </View>
+            ) : null}
 
-          {error ? (
-            <View style={styles.errorContainer}>
-              <Text accessibilityRole="alert" style={styles.error}>
-                {error}
-              </Text>
+            <View style={styles.toggleRow}>
+              <View
+                style={[
+                  styles.toggleItem,
+                  isBought && styles.boughtToggleActive,
+                ]}
+              >
+                <View style={styles.toggleText}>
+                  <Text style={styles.toggleTitle}>Bought</Text>
+                  <Text style={styles.toggleHint}>
+                    {isBought ? '✓ Bought' : '× Not bought'}
+                  </Text>
+                </View>
+                <Switch
+                  accessibilityLabel="Mark item as bought"
+                  disabled={saving}
+                  onValueChange={setIsBought}
+                  thumbColor={colors.switchThumb}
+                  trackColor={{
+                    false: colors.switchInactive,
+                    true: colors.wishlistBought,
+                  }}
+                  value={isBought}
+                />
+              </View>
+              <View
+                style={[styles.toggleItem, isNeed && styles.needToggleActive]}
+              >
+                <View style={styles.toggleText}>
+                  <Text style={styles.toggleTitle}>Need</Text>
+                  <Text style={styles.toggleHint}>
+                    {isNeed ? '✓ Need' : '× Not a need'}
+                  </Text>
+                </View>
+                <Switch
+                  accessibilityLabel="Mark item as a need"
+                  disabled={saving}
+                  onValueChange={setIsNeed}
+                  thumbColor={colors.switchThumb}
+                  trackColor={{
+                    false: colors.switchInactive,
+                    true: colors.wishlistNeed,
+                  }}
+                  value={isNeed}
+                />
+              </View>
             </View>
-          ) : null}
-          <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              disabled={saving}
-              onPress={cancelForm}
-              style={[styles.actionButton, styles.cancelButton]}
-            >
-              <Text style={styles.cancelText}>Cancel</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={saving}
-              onPress={() => void submit()}
-              style={[styles.actionButton, styles.saveButton]}
-            >
-              {saving ? (
-                <ActivityIndicator color={colors.backgroundPrimary} />
-              ) : (
-                <Text style={styles.saveText}>Add item</Text>
-              )}
-            </Pressable>
-          </View>
+
+            {error ? (
+              <View style={styles.errorContainer}>
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {error}
+                </Text>
+              </View>
+            ) : null}
+            <View style={styles.actions}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={saving}
+                onPress={cancelForm}
+                style={[styles.actionButton, styles.cancelButton]}
+              >
+                <Text style={styles.cancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={saving}
+                onPress={() => void submit()}
+                style={[styles.actionButton, styles.saveButton]}
+              >
+                {saving ? (
+                  <ActivityIndicator color={colors.backgroundPrimary} />
+                ) : (
+                  <Text style={styles.saveText}>Add item</Text>
+                )}
+              </Pressable>
+            </View>
+          </ScrollView>
           <ConfirmationModal
             cancelText="Keep Editing"
             confirmText="Discard"
@@ -248,7 +260,7 @@ export function AddWishlistItemModal({
             visible={cancelConfirmationVisible}
           />
         </SafeAreaView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -260,6 +272,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(18, 18, 18, 0.45)',
   },
   sheet: {
+    maxHeight: '90%',
     paddingTop: spacing.lg,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
