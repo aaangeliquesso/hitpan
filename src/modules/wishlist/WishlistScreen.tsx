@@ -368,7 +368,11 @@ export default function WishlistScreen() {
                   styles.bulkDeleteButtonPressed,
               ]}
             >
-              <Ionicons color={colors.brand} name="trash-outline" size={16} />
+              <Ionicons
+                color={colors.backgroundPrimary}
+                name="trash-outline"
+                size={16}
+              />
               <Text style={styles.bulkDeleteText}>Delete</Text>
             </Pressable>
           </View>
@@ -634,22 +638,26 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   selectAllButton: {
-    minHeight: 32,
+    minHeight: 36,
     justifyContent: 'center',
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    backgroundColor: colors.neutralSurface,
+    borderRadius: 10,
   },
   selectAllText: {
-    color: colors.brand,
+    color: colors.neutralIcon,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   bulkDeleteButton: {
-    minHeight: 32,
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.xs,
+    gap: 5,
+    paddingHorizontal: spacing.sm,
+    backgroundColor: colors.brand,
+    borderRadius: 10,
   },
   bulkDeleteButtonDisabled: {
     opacity: 0.45,
@@ -658,9 +666,9 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   bulkDeleteText: {
-    color: colors.brand,
+    color: colors.backgroundPrimary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   title: {
     color: colors.text,
