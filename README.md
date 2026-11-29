@@ -17,6 +17,7 @@ These color roles support a more deliberate beauty routine without obscuring pro
 
 - View products in **All**, **In Progress**, and **Finished** status filters, alongside category filters.
 - Record product usage with progress photos and custom percentage updates.
+- Confirm 100% completion, receive a congratulatory message, and correct the latest progress entry if needed.
 - Track the current completion percentage for each product.
 - At exactly 100%, the percentage text and finished progress bar use Sage Green; in-progress values and bars use Deep Burgundy.
 - Open product details to review product information, update its rating, and browse progress history.

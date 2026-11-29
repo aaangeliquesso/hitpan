@@ -1,12 +1,14 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { ProgressLog } from '../../../types';
 import { colors, spacing } from '../../../shared/ui/theme';
 
 interface ProgressLogCardProps {
   log: ProgressLog;
+  onEdit?: () => void;
 }
 
-export function ProgressLogCard({ log }: ProgressLogCardProps) {
+export function ProgressLogCard({ log, onEdit }: ProgressLogCardProps) {
   return (
     <View style={styles.card}>
       <Image source={{ uri: log.photo_url }} style={styles.photo} />
@@ -25,6 +27,20 @@ export function ProgressLogCard({ log }: ProgressLogCardProps) {
           <Text numberOfLines={2} style={styles.notes}>
             Note: {log.notes}
           </Text>
+        ) : null}
+        {onEdit ? (
+          <Pressable
+            accessibilityLabel="Correct latest progress entry"
+            accessibilityRole="button"
+            onPress={onEdit}
+            style={({ pressed }) => [
+              styles.editButton,
+              pressed && styles.editButtonPressed,
+            ]}
+          >
+            <Ionicons color={colors.brand} name="create-outline" size={15} />
+            <Text style={styles.editButtonText}>Correct progress</Text>
+          </Pressable>
         ) : null}
       </View>
     </View>
@@ -64,5 +80,21 @@ const styles = StyleSheet.create({
   notes: {
     color: colors.text,
     fontSize: 14,
+  },
+  editButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  editButtonPressed: {
+    opacity: 0.65,
+  },
+  editButtonText: {
+    color: colors.brand,
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

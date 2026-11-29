@@ -140,3 +140,32 @@ export async function getProgressLogs(
 
   return data;
 }
+
+export async function updateProgressLogPercentage(
+  progressLogId: string,
+  vanityItemId: string,
+  progressPercentage: number,
+): Promise<void> {
+  if (
+    !Number.isInteger(progressPercentage) ||
+    progressPercentage < 0 ||
+    progressPercentage > 100
+  ) {
+    throw new Error('Progress must be a whole number between 0 and 100.');
+  }
+
+  const { data, error } = await supabase
+    .from('progress_logs')
+    .update({ progress_percentage: progressPercentage })
+    .eq('id', progressLogId)
+    .eq('vanity_item_id', vanityItemId)
+    .select('id')
+    .maybeSingle<{ id: string }>();
+
+  if (error) {
+    throw error;
+  }
+  if (!data) {
+    throw new Error('This progress entry could not be found or updated.');
+  }
+}

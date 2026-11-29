@@ -59,6 +59,8 @@ export function LogProgressModal({
   const [error, setError] = useState<string | null>(null);
   const [cancelConfirmationVisible, setCancelConfirmationVisible] =
     useState(false);
+  const [finishConfirmationVisible, setFinishConfirmationVisible] =
+    useState(false);
   const [notesFocused, setNotesFocused] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
@@ -89,6 +91,7 @@ export function LogProgressModal({
       setImageUri(null);
       setError(null);
       setCancelConfirmationVisible(false);
+      setFinishConfirmationVisible(false);
     }
   }, [currentProgress, visible]);
 
@@ -148,10 +151,16 @@ export function LogProgressModal({
     }
   }
 
-  async function submit() {
+  async function submit(confirmedFinish = false) {
     if (saving) return;
     if (!imageUri) {
       setError('Take a photo to save this progress update.');
+      return;
+    }
+
+    const completingProduct = progress === 100 && currentProgress < 100;
+    if (completingProduct && !confirmedFinish) {
+      setFinishConfirmationVisible(true);
       return;
     }
 
@@ -165,6 +174,12 @@ export function LogProgressModal({
         imageUri,
       });
       onClose();
+      if (completingProduct) {
+        Alert.alert(
+          'Congratulations!',
+          `You finished ${itemName}! If you entered this by mistake, you can correct the latest progress entry in Progress history.`,
+        );
+      }
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -184,7 +199,13 @@ export function LogProgressModal({
   return (
     <Modal
       animationType="slide"
-      onRequestClose={cancelForm}
+      onRequestClose={() => {
+        if (finishConfirmationVisible) {
+          setFinishConfirmationVisible(false);
+        } else {
+          cancelForm();
+        }
+      }}
       statusBarTranslucent
       transparent
       visible={visible}
@@ -365,6 +386,19 @@ export function LogProgressModal({
           title="Discard progress update?"
           variant="destructive"
           visible={cancelConfirmationVisible}
+        />
+        <ConfirmationModal
+          cancelText="Keep editing"
+          confirmText="Finish product"
+          loading={saving}
+          message={`Confirm that ${itemName} is 100% complete. You can correct the latest progress entry later if needed.`}
+          onCancel={() => setFinishConfirmationVisible(false)}
+          onConfirm={() => {
+            setFinishConfirmationVisible(false);
+            void submit(true);
+          }}
+          title="Mark product as finished?"
+          visible={finishConfirmationVisible}
         />
       </View>
     </Modal>

@@ -23,19 +23,23 @@ import { colors, spacing } from '../../src/shared/ui/theme';
 import { ProgressBar } from '../../src/modules/project-pan/components/ProgressBar';
 import { ProgressLogCard } from '../../src/modules/project-pan/components/ProgressLogCard';
 import { LogProgressModal } from '../../src/modules/project-pan/components/LogProgressModal';
+import { EditProgressModal } from '../../src/modules/project-pan/components/EditProgressModal';
 import {
   deletePanItem,
   getPanItemById,
   updatePanItem,
   updatePanItemRating,
 } from '../../src/modules/project-pan/services/panService';
-import { createProgressLog } from '../../src/modules/project-pan/services/progressLogService';
+import {
+  createProgressLog,
+  updateProgressLogPercentage,
+} from '../../src/modules/project-pan/services/progressLogService';
 import {
   getCurrentProgressPercentage,
   getProgressTextColor,
 } from '../../src/modules/project-pan/progress';
 import { useProgressLogs } from '../../src/modules/project-pan/hooks/useProgressLogs';
-import type { VanityItem } from '../../src/types';
+import type { ProgressLog, VanityItem } from '../../src/types';
 import { AddPanItemModal } from '../../src/modules/project-pan/components/AddPanItemModal';
 
 export default function ProductDetailsScreen() {
@@ -49,6 +53,8 @@ export default function ProductDetailsScreen() {
     useState(false);
   const [editVisible, setEditVisible] = useState(false);
   const [logProgressVisible, setLogProgressVisible] = useState(false);
+  const [progressLogToEdit, setProgressLogToEdit] =
+    useState<ProgressLog | null>(null);
   const [ratingModalVisible, setRatingModalVisible] = useState(false);
   const [draftRating, setDraftRating] = useState(0);
   const [savingRating, setSavingRating] = useState(false);
@@ -137,6 +143,19 @@ export default function ProductDetailsScreen() {
     input: Parameters<typeof createProgressLog>[0],
   ) {
     await createProgressLog(input);
+    await refreshLogs();
+  }
+
+  async function saveProgressCorrection(progressPercentage: number) {
+    if (!progressLogToEdit) {
+      throw new Error('The progress entry could not be found.');
+    }
+
+    await updateProgressLogPercentage(
+      progressLogToEdit.id,
+      progressLogToEdit.vanity_item_id,
+      progressPercentage,
+    );
     await refreshLogs();
   }
 
@@ -347,8 +366,14 @@ export default function ProductDetailsScreen() {
               <Text style={styles.error}>{logsError.message}</Text>
             ) : logs.length ? (
               <View style={styles.logs}>
-                {logs.map((log) => (
-                  <ProgressLogCard key={log.id} log={log} />
+                {logs.map((log, index) => (
+                  <ProgressLogCard
+                    key={log.id}
+                    log={log}
+                    onEdit={
+                      index === 0 ? () => setProgressLogToEdit(log) : undefined
+                    }
+                  />
                 ))}
               </View>
             ) : (
@@ -443,6 +468,15 @@ export default function ProductDetailsScreen() {
         onSave={saveProgress}
         visible={logProgressVisible}
       />
+      {progressLogToEdit ? (
+        <EditProgressModal
+          initialProgress={progressLogToEdit.progress_percentage}
+          itemName={item?.name ?? 'Product'}
+          onClose={() => setProgressLogToEdit(null)}
+          onSave={saveProgressCorrection}
+          visible
+        />
+      ) : null}
       <AddPanItemModal
         initialItem={item ?? undefined}
         onClose={() => setEditVisible(false)}

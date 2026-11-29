@@ -101,8 +101,14 @@ function getDaysBetween(start: string, end: string): number | null {
 }
 
 function isFinished(item: VanityItem): boolean {
-  if (item.status === 'finished') return true;
   if (item.status === 'decluttered') return false;
+  if (item.progress_logs?.length) {
+    return getCurrentProgressPercentage(item, item.progress_logs[0]) >= 100;
+  }
+  if (item.progress_percentage !== null && item.progress_percentage !== undefined) {
+    return getCurrentProgressPercentage(item) >= 100;
+  }
+  if (item.status === 'finished') return true;
   return (
     getCurrentProgressPercentage(item, item.progress_logs?.[0]) >= 100
   );
@@ -570,10 +576,10 @@ export default function AnalyticsScreen() {
       .map(([year, cohort]): PanSummary => {
         const finished = cohort.filter(isFinished);
         const activeCount = cohort.filter(
-          (item) => item.status === 'active' && !isFinished(item),
+          (item) => item.status !== 'decluttered' && !isFinished(item),
         ).length;
         const ratedItems = cohort.filter(
-          (item) => item.status === 'active' || isFinished(item),
+          (item) => item.status !== 'decluttered',
         );
         const ratedItemsRatings = ratedItems
           .map((item) => item.rating)
@@ -610,7 +616,7 @@ export default function AnalyticsScreen() {
           .filter((days): days is number => days !== null);
         const today = new Date().toISOString().slice(0, 10);
         const activeDurations = cohort
-          .filter((item) => item.status === 'active' && !isFinished(item))
+          .filter((item) => item.status !== 'decluttered' && !isFinished(item))
           .map((item) => getDaysBetween(item.acquired_on, today))
           .filter((days): days is number => days !== null);
         const categories: CategorySummary[] = [...categoryMap.values()]
