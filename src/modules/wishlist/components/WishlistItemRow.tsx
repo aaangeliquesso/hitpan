@@ -128,6 +128,7 @@ const styles = StyleSheet.create({
   },
   selectedRow: {
     backgroundColor: colors.brandSurface,
+    borderRadius: 10,
   },
   pressedRow: {
     opacity: 0.9,
