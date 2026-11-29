@@ -12,7 +12,7 @@ const palette = {
   wishlistBought: '#7A2033',
   wishlistBoughtSurface: '#FDF2F4',
   wishlistNeed: '#4A7C59',
-  wishlistNeedSurface: '#E8F5E9',
+  wishlistNeedSurface: 'rgba(74, 124, 89, 0.10)',
   switchInactive: '#E5E5EA',
   switchThumb: '#FFFFFF',
   error: '#E53935',

@@ -38,7 +38,7 @@ const palette = {
   charcoal: '#2C2522',
   muted: '#796E67',
   track: '#EEE7DF',
-  sageSurface: '#EDF2EA',
+  sageSurface: 'rgba(74, 124, 89, 0.10)',
   burgundySurface: '#F6ECEE',
   error: '#B3262D',
   errorSurface: '#FBEDEE',
