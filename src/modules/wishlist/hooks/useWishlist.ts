@@ -170,6 +170,27 @@ export function useWishlist(
     [selectedMonth, selectedYear],
   );
 
+  const removeItems = useCallback(
+    (ids: string[]) => {
+      const deletedIds = new Set(ids);
+      const removedCount = items.filter((item) =>
+        deletedIds.has(item.id),
+      ).length;
+      offsetRef.current = Math.max(0, offsetRef.current - removedCount);
+      setItems((current) =>
+        current.filter((item) => !deletedIds.has(item.id)),
+      );
+      setSavingIds((current) => {
+        const next = new Set(current);
+        for (const id of ids) {
+          next.delete(id);
+        }
+        return next;
+      });
+    },
+    [items],
+  );
+
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -185,6 +206,7 @@ export function useWishlist(
     loadMore,
     addItem,
     updateItem,
+    removeItems,
     savingIds,
   };
 }

@@ -32,6 +32,7 @@ These color roles support a more deliberate beauty routine without obscuring pro
 - Use side-by-side Bought and Need switches to distinguish purchases from intentional needs.
 - See synchronized total and bought counters at both the year and month level.
 - Load additional wishlist entries with pagination.
+- Long-press wishlist entries to select multiple items for confirmed deletion.
 
 ### Analytics
 

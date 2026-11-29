@@ -153,3 +153,24 @@ export async function updateWishlistItem(
     throw error;
   }
 }
+
+export async function deleteWishlistItems(ids: string[]): Promise<void> {
+  if (ids.length === 0) {
+    throw new Error('Select at least one wishlist item to delete.');
+  }
+
+  const { data, error } = await supabase
+    .from('wishlist_items')
+    .delete()
+    .in('id', ids)
+    .select('id');
+
+  if (error) {
+    throw error;
+  }
+  if (data.length !== ids.length) {
+    throw new Error(
+      'Some selected wishlist items could not be found or deleted.',
+    );
+  }
+}

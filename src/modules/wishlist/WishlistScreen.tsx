@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   ActivityIndicator,
   Pressable,
   RefreshControl,
@@ -14,6 +15,7 @@ import {
 } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { BrandWordmark } from '../../shared/components/BrandWordmark';
+import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
 import { AddWishlistItemModal } from './components/AddWishlistItemModal';
 import {
   getNavbarSafePadding,
@@ -24,7 +26,10 @@ import type { WishlistItem } from '../../types';
 import { useWishlist } from './hooks/useWishlist';
 import { WishlistItemRow } from './components/WishlistItemRow';
 import { WishlistYearFilter } from './components/WishlistYearFilter';
-import { getWishlistMonthsWithItems } from './services/wishlistService';
+import {
+  deleteWishlistItems,
+  getWishlistMonthsWithItems,
+} from './services/wishlistService';
 import {
   filterWishlistByYear,
   getAvailableWishlistYears,
@@ -134,6 +139,7 @@ export default function WishlistScreen() {
     loadMore,
     addItem,
     updateItem,
+    removeItems,
     savingIds,
   } = useWishlist(selectedYear, selectedMonth);
   const currentYear = new Date().getUTCFullYear();
@@ -141,6 +147,11 @@ export default function WishlistScreen() {
   const initializedAccordion = useRef(false);
   const [yearFilterVisible, setYearFilterVisible] = useState(false);
   const [addModalVisible, setAddModalVisible] = useState(false);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [deleteConfirmationVisible, setDeleteConfirmationVisible] =
+    useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   useEffect(() => {
     if (!yearFilterVisible || draftYear === null) {
       setMonthsWithItems([]);
@@ -194,6 +205,59 @@ export default function WishlistScreen() {
   const allYearGroups = useMemo(() => createYearGroups(items), [items]);
   const activeFilterCount =
     (selectedYear === null ? 0 : 1) + (selectedMonth === null ? 0 : 1);
+  const visibleIds = filteredItems.map((item) => item.id);
+  const allVisibleSelected =
+    visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
+
+  function startSelection(id: string) {
+    setIsSelectionMode(true);
+    setSelectedIds((current) => new Set(current).add(id));
+  }
+
+  function toggleSelection(id: string) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function clearSelection() {
+    setIsSelectionMode(false);
+    setSelectedIds(new Set());
+  }
+
+  function toggleSelectAll() {
+    setSelectedIds(
+      allVisibleSelected ? new Set() : new Set(visibleIds),
+    );
+  }
+
+  async function deleteSelectedItems() {
+    const ids = [...selectedIds];
+    if (ids.length === 0 || bulkDeleting) {
+      return;
+    }
+
+    setBulkDeleting(true);
+    try {
+      await deleteWishlistItems(ids);
+      removeItems(ids);
+      setDeleteConfirmationVisible(false);
+      clearSelection();
+    } catch (cause) {
+      Alert.alert(
+        'Wishlist items not deleted',
+        cause instanceof Error ? cause.message : 'Please try again.',
+      );
+    } finally {
+      setBulkDeleting(false);
+    }
+  }
   useEffect(() => {
     if (!loading && !initializedAccordion.current) {
       setExpandedYear(yearGroups[0]?.year ?? currentYear);
@@ -220,32 +284,83 @@ export default function WishlistScreen() {
         scrollEventThrottle={300}
         refreshControl={
           <RefreshControl
-            onRefresh={() => void refresh()}
+            onRefresh={() => {
+              clearSelection();
+              void refresh();
+            }}
             refreshing={loading}
             tintColor={colors.brand}
           />
         }
       >
-        <View style={styles.titleRow}>
-          <Text style={styles.title}>My Wishlist</Text>
-          <Pressable
-            accessibilityLabel="Filter wishlist by year and month"
-            accessibilityRole="button"
-            onPress={() => {
-              setDraftYear(selectedYear);
-              setDraftMonth(selectedMonth);
-              setYearFilterVisible(true);
-            }}
-            style={styles.filterButton}
-          >
-            <Ionicons
-              color={colors.neutralIcon}
-              name="options-outline"
-              size={20}
-            />
-          </Pressable>
-        </View>
-        {activeFilterCount > 0 ? (
+        {isSelectionMode ? (
+          <View style={styles.selectionBar}>
+            <Pressable
+              accessibilityLabel="Exit selection mode"
+              accessibilityRole="button"
+              onPress={clearSelection}
+              style={styles.selectionCloseButton}
+            >
+              <Ionicons color={colors.neutralIcon} name="close" size={22} />
+            </Pressable>
+            <Text style={styles.selectionCount}>
+              {selectedIds.size} selected
+            </Text>
+            <Pressable
+              accessibilityLabel={
+                allVisibleSelected
+                  ? 'Clear selected wishlist items'
+                  : 'Select all loaded wishlist items'
+              }
+              accessibilityRole="button"
+              onPress={toggleSelectAll}
+              style={styles.selectAllButton}
+            >
+              <Text style={styles.selectAllText}>
+                {allVisibleSelected ? 'Clear' : 'Select Loaded'}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Delete selected wishlist items"
+              accessibilityRole="button"
+              disabled={selectedIds.size === 0 || bulkDeleting}
+              onPress={() => setDeleteConfirmationVisible(true)}
+              style={({ pressed }) => [
+                styles.bulkDeleteButton,
+                (selectedIds.size === 0 || bulkDeleting) &&
+                  styles.bulkDeleteButtonDisabled,
+                pressed &&
+                  selectedIds.size > 0 &&
+                  !bulkDeleting &&
+                  styles.bulkDeleteButtonPressed,
+              ]}
+            >
+              <Ionicons color="#FFFFFF" name="trash-outline" size={18} />
+              <Text style={styles.bulkDeleteText}>Delete</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>My Wishlist</Text>
+            <Pressable
+              accessibilityLabel="Filter wishlist by year and month"
+              accessibilityRole="button"
+              onPress={() => {
+                setDraftYear(selectedYear);
+                setDraftMonth(selectedMonth);
+                setYearFilterVisible(true);
+              }}
+              style={styles.filterButton}
+            >
+              <Ionicons
+                color={colors.neutralIcon}
+                name="options-outline"
+                size={20}
+              />
+            </Pressable>
+          </View>
+        )}
+        {!isSelectionMode && activeFilterCount > 0 ? (
           <View style={styles.activeFilterRow}>
             <Text style={styles.activeFilterText}>
               {activeFilterCount} filter
@@ -340,6 +455,12 @@ export default function WishlistScreen() {
                                 <WishlistItemRow
                                   item={item}
                                   key={item.id}
+                                  onLongPress={() => startSelection(item.id)}
+                                  onPress={() => {
+                                    if (isSelectionMode) {
+                                      toggleSelection(item.id);
+                                    }
+                                  }}
                                   onToggleBought={(value) =>
                                     void updateItem(item.id, {
                                       is_bought: value,
@@ -352,6 +473,8 @@ export default function WishlistScreen() {
                                   }
                                   rowNumber={group.items.length - index}
                                   saving={savingIds.has(item.id)}
+                                  selected={selectedIds.has(item.id)}
+                                  selectionMode={isSelectionMode}
                                 />
                               ))}
                             </View>
@@ -380,17 +503,19 @@ export default function WishlistScreen() {
           <ActivityIndicator color={colors.brand} style={styles.refreshing} />
         ) : null}
       </ScrollView>
-      <Pressable
-        accessibilityLabel="Add wishlist item"
-        accessibilityRole="button"
-        onPress={() => setAddModalVisible(true)}
-        style={[
-          styles.fab,
-          { bottom: navbarSafePadding + NAVBAR_HEIGHT + 16 },
-        ]}
-      >
-        <Ionicons color={colors.backgroundPrimary} name="add" size={30} />
-      </Pressable>
+      {!isSelectionMode ? (
+        <Pressable
+          accessibilityLabel="Add wishlist item"
+          accessibilityRole="button"
+          onPress={() => setAddModalVisible(true)}
+          style={[
+            styles.fab,
+            { bottom: navbarSafePadding + NAVBAR_HEIGHT + 16 },
+          ]}
+        >
+          <Ionicons color={colors.backgroundPrimary} name="add" size={30} />
+        </Pressable>
+      ) : null}
       <AddWishlistItemModal
         onClose={() => setAddModalVisible(false)}
         onSave={async (input) => {
@@ -432,6 +557,21 @@ export default function WishlistScreen() {
         monthsLoading={monthsLoading}
         monthsError={monthsError}
       />
+      <ConfirmationModal
+        cancelText="Keep"
+        confirmText="Delete"
+        loading={bulkDeleting}
+        message="Selected items will be permanently removed from your wishlist."
+        onCancel={() => setDeleteConfirmationVisible(false)}
+        onConfirm={() => void deleteSelectedItems()}
+        title={
+          selectedIds.size === 1
+            ? 'Delete wishlist item?'
+            : `Delete ${selectedIds.size} wishlist items?`
+        }
+        variant="destructive"
+        visible={deleteConfirmationVisible}
+      />
     </SafeAreaView>
   );
 }
@@ -457,6 +597,56 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: spacing.md,
+  },
+  selectionBar: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  selectionCloseButton: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectionCount: {
+    flex: 1,
+    color: colors.textPrimary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  selectAllButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
+  selectAllText: {
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  bulkDeleteButton: {
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: spacing.sm,
+    backgroundColor: colors.brand,
+    borderRadius: 10,
+  },
+  bulkDeleteButtonDisabled: {
+    opacity: 0.45,
+  },
+  bulkDeleteButtonPressed: {
+    opacity: 0.8,
+  },
+  bulkDeleteText: {
+    color: colors.backgroundPrimary,
+    fontSize: 12,
+    fontWeight: '600',
   },
   title: {
     color: colors.text,
