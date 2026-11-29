@@ -322,9 +322,12 @@ function WishlistAnalyticsCard({
           </Text>
         </View>
         <View style={styles.wishlistCardSummary}>
-          <Text style={styles.wishlistCardPercentage}>
-            {summary.resistedPercentage}% resisted
-          </Text>
+          <View style={styles.wishlistCardPercentageText}>
+            <Text style={styles.wishlistCardPercentage}>
+              {summary.resistedPercentage}%
+            </Text>
+            <Text style={styles.wishlistCardPercentageLabel}>resisted</Text>
+          </View>
           <Ionicons
             color={palette.muted}
             name={expanded ? 'chevron-up' : 'chevron-down'}
@@ -879,10 +882,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
+  wishlistCardPercentageText: {
+    alignItems: 'flex-end',
+  },
   wishlistCardPercentage: {
     color: palette.sage,
-    fontSize: 12,
+    fontSize: 28,
     fontWeight: '800',
+  },
+  wishlistCardPercentageLabel: {
+    color: palette.muted,
+    fontSize: 10,
+    fontWeight: '600',
   },
   expandedWishlistDetails: {
     marginTop: spacing.sm,
