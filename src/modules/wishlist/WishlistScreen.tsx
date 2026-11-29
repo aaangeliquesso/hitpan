@@ -203,6 +203,9 @@ export default function WishlistScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={styles.brandHeader}>
+        <BrandWordmark width={116} />
+      </View>
       <ScrollView
         contentContainerStyle={styles.content}
         onScroll={({ nativeEvent }) => {
@@ -223,9 +226,6 @@ export default function WishlistScreen() {
           />
         }
       >
-        <View style={styles.brandHeader}>
-          <BrandWordmark width={116} />
-        </View>
         <View style={styles.titleRow}>
           <Text style={styles.title}>My Wishlist</Text>
           <Pressable

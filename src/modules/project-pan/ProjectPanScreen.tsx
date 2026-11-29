@@ -261,6 +261,9 @@ export default function ProjectPanScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={styles.brandHeader}>
+        <BrandWordmark width={116} />
+      </View>
       <SectionList
         contentContainerStyle={styles.content}
         keyExtractor={(item) => item.id}
@@ -293,9 +296,6 @@ export default function ProjectPanScreen() {
         }
         ListHeaderComponent={
           <>
-            <View style={styles.brandHeader}>
-              <BrandWordmark width={116} />
-            </View>
             {isSelectionMode ? (
               <View style={styles.selectionBar}>
                 <Pressable

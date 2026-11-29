@@ -664,6 +664,9 @@ export default function AnalyticsScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
+      <View style={styles.brandHeader}>
+        <BrandWordmark width={116} />
+      </View>
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -678,9 +681,6 @@ export default function AnalyticsScreen() {
         }
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.brandHeader}>
-          <BrandWordmark width={116} />
-        </View>
         <Text style={styles.title}>My Analytics</Text>
         <View style={styles.segmentedControl}>
           <Pressable

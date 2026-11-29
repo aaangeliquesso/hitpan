@@ -128,10 +128,10 @@ export default function ProfileScreen() {
   return (
     <>
       <SafeAreaView edges={['top']} style={styles.screen}>
+        <View style={styles.brandHeader}>
+          <BrandWordmark width={116} />
+        </View>
         <View style={styles.content}>
-          <View style={styles.brandHeader}>
-            <BrandWordmark width={116} />
-          </View>
           <Header title="Profile" subtitle="Your HitPan account." />
           {loading ? (
             <ActivityIndicator color={colors.brand} />
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   brandHeader: {
     alignItems: 'center',
     marginTop: spacing.md,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   error: {
     color: colors.error,
