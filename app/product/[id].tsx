@@ -70,6 +70,7 @@ export default function ProductDetailsScreen() {
   const progressPercentage = item
     ? getCurrentProgressPercentage(item, logs[0])
     : 0;
+  const isProductFinished = progressPercentage === 100;
   const productImageUrl =
     logs[0]?.photo_url ?? item?.image_url ?? undefined;
 
@@ -321,12 +322,51 @@ export default function ProductDetailsScreen() {
               </Pressable>
             </View>
 
-            <View style={styles.progressCard}>
+            <View
+              style={[
+                styles.progressCard,
+                isProductFinished && styles.progressCardCompleted,
+                !isProductFinished && styles.progressCardInProgress,
+              ]}
+            >
               <View style={styles.progressHeader}>
                 <View>
-                  <Text style={styles.progressTitle}>Usage progress</Text>
-                  <Text style={styles.progressSubtitle}>
-                    Keep logging your product use
+                  <View style={styles.progressTitleLine}>
+                    <Ionicons
+                      color={
+                        isProductFinished
+                          ? colors.progressComplete
+                          : colors.brand
+                      }
+                      name={
+                        isProductFinished
+                          ? 'checkmark-circle'
+                          : 'trending-up-outline'
+                      }
+                      size={18}
+                    />
+                    <Text
+                      style={[
+                        styles.progressTitle,
+                        isProductFinished && styles.progressTitleCompleted,
+                        !isProductFinished && styles.progressTitleInProgress,
+                      ]}
+                    >
+                      {isProductFinished
+                        ? 'Product finished'
+                        : 'Product in progress'}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      styles.progressSubtitle,
+                      isProductFinished && styles.progressSubtitleCompleted,
+                      !isProductFinished && styles.progressSubtitleInProgress,
+                    ]}
+                  >
+                    {isProductFinished
+                      ? "You've reached 100% completion"
+                      : 'Keep logging your product use'}
                   </Text>
                 </View>
                 <Text
@@ -344,16 +384,28 @@ export default function ProductDetailsScreen() {
                 onPress={() => setLogProgressVisible(true)}
                 style={({ pressed }) => [
                   styles.logProgressButton,
+                  isProductFinished && styles.logProgressButtonCompleted,
                   pressed && styles.logProgressButtonPressed,
                 ]}
               >
                 <Ionicons
-                  color={colors.backgroundPrimary}
-                  name="camera-outline"
+                  color={
+                    isProductFinished
+                      ? colors.progressComplete
+                      : colors.backgroundPrimary
+                  }
+                  name={isProductFinished ? 'create-outline' : 'camera-outline'}
                   size={18}
                 />
-                <Text style={styles.logProgressButtonText}>
-                  Log progress now
+                <Text
+                  style={[
+                    styles.logProgressButtonText,
+                    isProductFinished && styles.logProgressButtonTextCompleted,
+                  ]}
+                >
+                  {isProductFinished
+                    ? 'Log another update'
+                    : 'Log progress now'}
                 </Text>
               </Pressable>
             </View>
@@ -783,6 +835,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 14,
   },
+  progressCardCompleted: {
+    backgroundColor: colors.wishlistNeedSurface,
+    borderColor: colors.progressComplete,
+  },
+  progressCardInProgress: {
+    backgroundColor: colors.brandSurface,
+    borderColor: colors.brand,
+  },
   progressHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -793,10 +853,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  progressTitleLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  progressTitleCompleted: {
+    color: colors.progressComplete,
+  },
+  progressTitleInProgress: {
+    color: colors.brand,
+  },
   progressSubtitle: {
     color: colors.mutedText,
     fontSize: 12,
     marginTop: 3,
+  },
+  progressSubtitleCompleted: {
+    color: colors.progressComplete,
+  },
+  progressSubtitleInProgress: {
+    color: colors.brand,
   },
   progressValue: {
     fontSize: 18,
@@ -811,10 +888,18 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.brand,
   },
+  logProgressButtonCompleted: {
+    borderWidth: 1,
+    borderColor: colors.progressComplete,
+    backgroundColor: colors.backgroundPrimary,
+  },
   logProgressButtonText: {
     color: colors.backgroundPrimary,
     fontSize: 13,
     fontWeight: '700',
+  },
+  logProgressButtonTextCompleted: {
+    color: colors.progressComplete,
   },
   logProgressButtonPressed: {
     opacity: 0.82,
