@@ -7,7 +7,7 @@ Hitpan is a minimalist mobile app for tracking cosmetics and product usage throu
 HitPan uses color consistently to distinguish purchase decisions and progress:
 
 - **Deep Burgundy (`#7A2033`)** signals caution and expenses. It is used for Bought switches, bought counter badges, and in-progress percentages and progress bars.
-- **Dark Pine Green (`#1E4D2B`)** signals validated choices and completion. It is used for Need switches, finished 100% progress bars and percentage text, and gift tags.
+- **Sage Green (`#4A7C59`)** signals validated choices and completion. It is used for Need switches, finished 100% progress bars and percentage text, and gift tags.
 
 These color roles support a more deliberate beauty routine without obscuring product or wishlist information.
 
@@ -18,24 +18,37 @@ These color roles support a more deliberate beauty routine without obscuring pro
 - View products in **All**, **In Progress**, and **Finished** status filters, alongside category filters.
 - Record product usage with progress photos and custom percentage updates.
 - Track the current completion percentage for each product.
-- At exactly 100%, the percentage text and finished progress bar use Dark Pine Green; in-progress values and bars use Deep Burgundy.
+- At exactly 100%, the percentage text and finished progress bar use Sage Green; in-progress values and bars use Deep Burgundy.
 - Open product details to review product information, update its rating, and browse progress history.
+- Enter selection mode to select multiple products or all visible products and delete them with confirmation.
+- Use confirmation prompts to protect unsaved progress-log changes.
 
 ### Wishlist and Impulse-Control Planner
 
-- Filter wishlist entries by available years, including the account's starting year, years with records, and the current year.
+- Filter wishlist entries by year and, for the selected year, by available months.
+- Include the account's starting year, years with records, and the current year in the available year filter.
 - Organize entries into calendar-ordered month groups, with the newest entries first within each month.
 - Number rows in descending order using the `#` column.
 - Use side-by-side Bought and Need switches to distinguish purchases from intentional needs.
 - See synchronized total and bought counters at both the year and month level.
+- Load additional wishlist entries with pagination.
+
+### Analytics
+
+- Switch between Project Pan and Wishlist analytics.
+- Review yearly Project Pan cohorts with average progress, finished and active counts, category averages, star-rating summaries, and typical finish/rotation durations.
+- Review yearly Wishlist totals and monthly bought-versus-resisted percentages.
+- Expand yearly Project Pan cards to reveal detailed category and rating metrics.
+- Use accessible segmented controls and screen reader labels throughout the analytics experience.
 
 ## Screens
 
 - **Splash and authentication:** app launch, sign-in, and sign-up.
+- **Analytics dashboard:** segmented Project Pan and Wishlist summaries with yearly and monthly metrics.
 - **Project Pan dashboard:** product list, status and category filters, and product creation.
 - **Product details:** product information, rating, completion progress, and progress logs.
 - **Wishlist tab:** year filtering, month groups, counters, and Bought/Need switches.
-- **User profile:** account and profile information.
+- **User profile:** account email, log out, and permanent account deletion.
 
 ## Tech Stack
 
@@ -44,6 +57,7 @@ These color roles support a more deliberate beauty routine without obscuring pro
 - Supabase for database, authentication, and storage
 - Expo Secure Store for secure credential storage
 - Expo Image Picker for product and progress photos
+- React Hook Form and Zod for form handling and validation
 
 ## Project Structure
 
@@ -76,6 +90,7 @@ hitpan/
 │   │   ├── components/
 │   │   └── ui/
 │   └── types/
+│       └── index.ts
 ├── logo/
 ├── .gitignore
 ├── app.json
@@ -116,8 +131,10 @@ hitpan/
    ```
 
    Replace the placeholder values with your Supabase project configuration.
+   Do not commit `.env` files or real credentials to the repository.
 
 4. Configure Supabase authentication, database tables, storage, and access policies required by the app.
+   In particular, configure the `progress-photos` storage bucket and the `delete_user_account` database RPC used by the profile screen.
 
 ## Run the App
 
@@ -132,6 +149,7 @@ Launch directly on a platform:
 ```bash
 npm run android
 npm run ios
+npm run web
 ```
 
 The iOS command requires macOS with Xcode installed. You can also use the Expo development server to open the app in Expo Go on a compatible device.
