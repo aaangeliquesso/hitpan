@@ -391,7 +391,7 @@ export function LogProgressModal({
           cancelText="Keep editing"
           confirmText="Finish product"
           loading={saving}
-          message={`Confirm that ${itemName} is 100% complete. You can correct the latest progress entry later if needed.`}
+          message={`This marks ${itemName} as finished. If 100% was entered by mistake, you can correct the latest progress entry.`}
           onCancel={() => setFinishConfirmationVisible(false)}
           onConfirm={() => {
             setFinishConfirmationVisible(false);
