@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.textPrimary,
-    fontSize: 28,
+    fontSize: 23,
     fontWeight: '700',
   },
   subtitle: {

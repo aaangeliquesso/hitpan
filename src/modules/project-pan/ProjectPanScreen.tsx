@@ -640,7 +640,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 18,
+    fontSize: 23,
     fontWeight: '700',
   },
   selectionBar: {

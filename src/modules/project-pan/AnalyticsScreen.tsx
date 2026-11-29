@@ -806,7 +806,7 @@ const styles = StyleSheet.create({
   title: {
     color: palette.charcoal,
     fontSize: 23,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   segmentedControl: {
     flexDirection: 'row',

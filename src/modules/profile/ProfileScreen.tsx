@@ -132,7 +132,7 @@ export default function ProfileScreen() {
           <BrandWordmark width={116} />
         </View>
         <View style={styles.content}>
-          <Header title="Profile" subtitle="Your HitPan account." />
+          <Header title="My Profile" subtitle="Your HitPan account." />
           {loading ? (
             <ActivityIndicator color={colors.brand} />
           ) : error ? (
