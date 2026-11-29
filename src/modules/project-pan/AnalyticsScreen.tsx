@@ -294,6 +294,126 @@ function ProjectPanAnalyticsCard({
   );
 }
 
+function WishlistAnalyticsCard({
+  summary,
+  expanded,
+  onToggle,
+}: {
+  summary: WishlistSummary;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={`${summary.year} Wishlist: ${summary.resistedPercentage}% resisted, ${summary.boughtPercentage}% bought`}
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      onPress={onToggle}
+      style={({ pressed }) => [
+        styles.card,
+        pressed && styles.cardPressed,
+      ]}
+    >
+      <View style={styles.wishlistCardHeader}>
+        <View>
+          <Text style={styles.metricLabel}>{summary.year}</Text>
+          <Text style={styles.completionCount}>
+            {summary.resisted} unbought · {summary.bought} bought
+          </Text>
+        </View>
+        <View style={styles.wishlistCardSummary}>
+          <Text style={styles.wishlistCardPercentage}>
+            {summary.resistedPercentage}% resisted
+          </Text>
+          <Ionicons
+            color={palette.muted}
+            name={expanded ? 'chevron-up' : 'chevron-down'}
+            size={18}
+          />
+        </View>
+      </View>
+      {expanded ? (
+        <View style={styles.expandedWishlistDetails}>
+          <View style={styles.ratioLabels}>
+            <Text style={styles.resistedLabel}>
+              {summary.resistedPercentage}% Resisted
+            </Text>
+            <Text style={styles.boughtLabel}>
+              {summary.boughtPercentage}% Bought
+            </Text>
+          </View>
+          <View
+            accessibilityLabel={`${summary.resistedPercentage}% resisted, ${summary.boughtPercentage}% bought`}
+            accessibilityRole="progressbar"
+            style={styles.ratioTrack}
+          >
+            <View
+              style={[
+                styles.resistedBar,
+                { width: `${summary.resistedPercentage}%` },
+              ]}
+            />
+            <View
+              style={[
+                styles.boughtBar,
+                { width: `${summary.boughtPercentage}%` },
+              ]}
+            />
+          </View>
+          <View style={styles.wishlistStats}>
+            <View style={styles.resistedStat}>
+              <Text style={styles.resistedCount}>{summary.resisted}</Text>
+              <Text style={styles.resistedDescription}>
+                {summary.resisted === 1 ? 'item' : 'items'} unbought
+              </Text>
+            </View>
+            <View style={styles.boughtPill}>
+              <Ionicons
+                color={palette.burgundy}
+                name="bag-check-outline"
+                size={16}
+              />
+              <Text style={styles.boughtPillText}>
+                {summary.bought} bought
+              </Text>
+            </View>
+          </View>
+          <View style={styles.divider} />
+          <Text style={styles.subsectionTitle}>Monthly</Text>
+          {summary.months.map((month) => (
+            <View key={month.monthIndex} style={styles.monthRow}>
+              <View style={styles.monthHeading}>
+                <Text style={styles.monthName}>{month.name}</Text>
+                <Text style={styles.monthCounts}>
+                  {month.resisted} unbought · {month.bought} bought
+                </Text>
+              </View>
+              <View
+                accessibilityLabel={`${month.name} ${summary.year}: ${month.resistedPercentage}% unbought, ${month.boughtPercentage}% bought`}
+                accessibilityRole="progressbar"
+                style={styles.monthTrack}
+              >
+                <View
+                  style={[
+                    styles.monthResistedBar,
+                    { width: `${month.resistedPercentage}%` },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.monthBoughtBar,
+                    { width: `${month.boughtPercentage}%` },
+                  ]}
+                />
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 export default function AnalyticsScreen() {
   const insets = useSafeAreaInsets();
   const navbarSafePadding = getNavbarSafePadding(insets.bottom);
@@ -301,6 +421,8 @@ export default function AnalyticsScreen() {
     'project-pan',
   );
   const [expandedPanYear, setExpandedPanYear] = useState<number | null>(null);
+  const [expandedWishlistYear, setExpandedWishlistYear] =
+    useState<number | null>(null);
   const [wishlistItems, setWishlistItems] = useState<WishlistItem[]>([]);
   const [wishlistLoading, setWishlistLoading] = useState(true);
   const [wishlistError, setWishlistError] = useState<Error | null>(null);
@@ -642,88 +764,18 @@ export default function AnalyticsScreen() {
               />
             ) : (
               wishlistSummaries.map((wishlistSummary) => (
-                <View key={wishlistSummary.year} style={styles.card}>
-                  <Text style={styles.metricLabel}>
-                    {wishlistSummary.year}
-                  </Text>
-                  <View style={styles.ratioLabels}>
-                    <Text style={styles.resistedLabel}>
-                      {wishlistSummary.resistedPercentage}% Resisted
-                    </Text>
-                    <Text style={styles.boughtLabel}>
-                      {wishlistSummary.boughtPercentage}% Bought
-                    </Text>
-                  </View>
-                  <View
-                    accessibilityLabel={`${wishlistSummary.resistedPercentage}% resisted, ${wishlistSummary.boughtPercentage}% bought`}
-                    accessibilityRole="progressbar"
-                    style={styles.ratioTrack}
-                  >
-                    <View
-                      style={[
-                        styles.resistedBar,
-                        { width: `${wishlistSummary.resistedPercentage}%` },
-                      ]}
-                    />
-                    <View
-                      style={[
-                        styles.boughtBar,
-                        { width: `${wishlistSummary.boughtPercentage}%` },
-                      ]}
-                    />
-                  </View>
-                  <View style={styles.wishlistStats}>
-                    <View style={styles.resistedStat}>
-                      <Text style={styles.resistedCount}>
-                        {wishlistSummary.resisted}
-                      </Text>
-                      <Text style={styles.resistedDescription}>
-                        {wishlistSummary.resisted === 1 ? 'item' : 'items'}{' '}
-                        unbought
-                      </Text>
-                    </View>
-                    <View style={styles.boughtPill}>
-                      <Ionicons
-                        color={palette.burgundy}
-                        name="bag-check-outline"
-                        size={16}
-                      />
-                      <Text style={styles.boughtPillText}>
-                        {wishlistSummary.bought} bought
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.divider} />
-                  <Text style={styles.subsectionTitle}>Monthly</Text>
-                  {wishlistSummary.months.map((month) => (
-                    <View key={month.monthIndex} style={styles.monthRow}>
-                      <View style={styles.monthHeading}>
-                        <Text style={styles.monthName}>{month.name}</Text>
-                        <Text style={styles.monthCounts}>
-                          {month.resisted} unbought · {month.bought} bought
-                        </Text>
-                      </View>
-                      <View
-                        accessibilityLabel={`${month.name} ${wishlistSummary.year}: ${month.resistedPercentage}% unbought, ${month.boughtPercentage}% bought`}
-                        accessibilityRole="progressbar"
-                        style={styles.monthTrack}
-                      >
-                        <View
-                          style={[
-                            styles.monthResistedBar,
-                            { width: `${month.resistedPercentage}%` },
-                          ]}
-                        />
-                        <View
-                          style={[
-                            styles.monthBoughtBar,
-                            { width: `${month.boughtPercentage}%` },
-                          ]}
-                        />
-                      </View>
-                    </View>
-                  ))}
-                </View>
+                <WishlistAnalyticsCard
+                  expanded={expandedWishlistYear === wishlistSummary.year}
+                  key={wishlistSummary.year}
+                  onToggle={() =>
+                    setExpandedWishlistYear((current) =>
+                      current === wishlistSummary.year
+                        ? null
+                        : wishlistSummary.year,
+                    )
+                  }
+                  summary={wishlistSummary}
+                />
               ))
             )}
           </>
@@ -815,6 +867,25 @@ const styles = StyleSheet.create({
   },
   panCardCompletionText: {
     alignItems: 'flex-end',
+  },
+  wishlistCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  wishlistCardSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  wishlistCardPercentage: {
+    color: palette.sage,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  expandedWishlistDetails: {
+    marginTop: spacing.sm,
   },
   expandedPanDetails: {
     marginTop: spacing.sm,
