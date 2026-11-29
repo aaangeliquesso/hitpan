@@ -24,6 +24,7 @@ import { ProgressBar } from '../../src/modules/project-pan/components/ProgressBa
 import { ProgressLogCard } from '../../src/modules/project-pan/components/ProgressLogCard';
 import { LogProgressModal } from '../../src/modules/project-pan/components/LogProgressModal';
 import { EditProgressModal } from '../../src/modules/project-pan/components/EditProgressModal';
+import { CompletionCelebrationModal } from '../../src/modules/project-pan/components/CompletionCelebrationModal';
 import {
   deletePanItem,
   getPanItemById,
@@ -53,6 +54,8 @@ export default function ProductDetailsScreen() {
     useState(false);
   const [editVisible, setEditVisible] = useState(false);
   const [logProgressVisible, setLogProgressVisible] = useState(false);
+  const [completionCelebrationVisible, setCompletionCelebrationVisible] =
+    useState(false);
   const [progressLogToEdit, setProgressLogToEdit] =
     useState<ProgressLog | null>(null);
   const [ratingModalVisible, setRatingModalVisible] = useState(false);
@@ -465,8 +468,14 @@ export default function ProductDetailsScreen() {
         itemId={item?.id ?? id}
         itemName={item?.name ?? 'Product'}
         onClose={() => setLogProgressVisible(false)}
+        onFinished={() => setCompletionCelebrationVisible(true)}
         onSave={saveProgress}
         visible={logProgressVisible}
+      />
+      <CompletionCelebrationModal
+        itemName={item?.name ?? 'Product'}
+        onClose={() => setCompletionCelebrationVisible(false)}
+        visible={completionCelebrationVisible}
       />
       {progressLogToEdit ? (
         <EditProgressModal

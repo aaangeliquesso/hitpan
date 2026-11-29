@@ -32,6 +32,7 @@ interface LogProgressModalProps {
   itemName: string;
   currentProgress: number;
   onClose: () => void;
+  onFinished: () => void;
   onSave: (input: CreateProgressLogInput) => Promise<void>;
 }
 
@@ -41,6 +42,7 @@ export function LogProgressModal({
   itemName,
   currentProgress,
   onClose,
+  onFinished,
   onSave,
 }: LogProgressModalProps) {
   const insets = useSafeAreaInsets();
@@ -173,12 +175,10 @@ export function LogProgressModal({
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         imageUri,
       });
+      Keyboard.dismiss();
       onClose();
       if (completingProduct) {
-        Alert.alert(
-          'Congratulations!',
-          `You finished ${itemName}! If you entered this by mistake, you can correct the latest progress entry in Progress history.`,
-        );
+        onFinished();
       }
     } catch (cause) {
       setError(
