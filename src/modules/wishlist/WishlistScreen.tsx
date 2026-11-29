@@ -293,6 +293,26 @@ export default function WishlistScreen() {
           />
         }
       >
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>My Wishlist</Text>
+          <Pressable
+            accessibilityLabel="Filter wishlist by year and month"
+            accessibilityRole="button"
+            onPress={() => {
+              clearSelection();
+              setDraftYear(selectedYear);
+              setDraftMonth(selectedMonth);
+              setYearFilterVisible(true);
+            }}
+            style={styles.filterButton}
+          >
+            <Ionicons
+              color={colors.neutralIcon}
+              name="options-outline"
+              size={20}
+            />
+          </Pressable>
+        </View>
         {isSelectionMode ? (
           <View style={styles.selectionBar}>
             <Pressable
@@ -301,7 +321,7 @@ export default function WishlistScreen() {
               onPress={clearSelection}
               style={styles.selectionCloseButton}
             >
-              <Ionicons color={colors.neutralIcon} name="close" size={22} />
+              <Ionicons color={colors.mutedText} name="close" size={18} />
             </Pressable>
             <Text style={styles.selectionCount}>
               {selectedIds.size} selected
@@ -335,32 +355,12 @@ export default function WishlistScreen() {
                   styles.bulkDeleteButtonPressed,
               ]}
             >
-              <Ionicons color="#FFFFFF" name="trash-outline" size={18} />
+              <Ionicons color={colors.brand} name="trash-outline" size={16} />
               <Text style={styles.bulkDeleteText}>Delete</Text>
             </Pressable>
           </View>
-        ) : (
-          <View style={styles.titleRow}>
-            <Text style={styles.title}>My Wishlist</Text>
-            <Pressable
-              accessibilityLabel="Filter wishlist by year and month"
-              accessibilityRole="button"
-              onPress={() => {
-                setDraftYear(selectedYear);
-                setDraftMonth(selectedMonth);
-                setYearFilterVisible(true);
-              }}
-              style={styles.filterButton}
-            >
-              <Ionicons
-                color={colors.neutralIcon}
-                name="options-outline"
-                size={20}
-              />
-            </Pressable>
-          </View>
-        )}
-        {!isSelectionMode && activeFilterCount > 0 ? (
+        ) : null}
+        {activeFilterCount > 0 ? (
           <View style={styles.activeFilterRow}>
             <Text style={styles.activeFilterText}>
               {activeFilterCount} filter
@@ -369,6 +369,7 @@ export default function WishlistScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => {
+                clearSelection();
                 setSelectedYear(null);
                 setSelectedMonth(null);
                 setExpandedYear(allYearGroups[0]?.year ?? currentYear);
@@ -536,6 +537,7 @@ export default function WishlistScreen() {
           setMonthsError(null);
         }}
         onApply={() => {
+          clearSelection();
           setSelectedYear(draftYear);
           setSelectedMonth(draftMonth);
           setExpandedYear(draftYear ?? allYearGroups[0]?.year ?? null);
@@ -599,43 +601,42 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   selectionBar: {
-    minHeight: 44,
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    marginBottom: spacing.md,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.xs,
   },
   selectionCloseButton: {
-    width: 36,
-    height: 36,
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
   selectionCount: {
     flex: 1,
-    color: colors.textPrimary,
-    fontSize: 14,
+    color: colors.mutedText,
+    fontSize: 12,
     fontWeight: '600',
   },
   selectAllButton: {
-    minHeight: 36,
+    minHeight: 32,
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
   },
   selectAllText: {
-    color: colors.textSecondary,
+    color: colors.brand,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   bulkDeleteButton: {
-    minHeight: 36,
+    minHeight: 32,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: spacing.sm,
-    backgroundColor: colors.brand,
-    borderRadius: 10,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
   },
   bulkDeleteButtonDisabled: {
     opacity: 0.45,
@@ -644,9 +645,9 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   bulkDeleteText: {
-    color: colors.backgroundPrimary,
+    color: colors.brand,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   title: {
     color: colors.text,

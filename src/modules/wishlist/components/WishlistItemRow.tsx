@@ -65,54 +65,52 @@ export function WishlistItemRow({
           {item.item_name}
         </Text>
       </Pressable>
-      {!selectionMode ? (
-        <View style={styles.toggleControls}>
-          <View style={styles.toggleGroup}>
-            <Text
-              style={[
-                styles.toggleLabel,
-                item.is_bought && styles.boughtLabelActive,
-              ]}
-            >
-              Bought
-            </Text>
-            <Switch
-              accessibilityLabel={`Mark ${item.item_name} as bought`}
-              disabled={saving}
-              onValueChange={onToggleBought}
-              trackColor={{
-                false: colors.switchInactive,
-                true: colors.wishlistBought,
-              }}
-              thumbColor={colors.switchThumb}
-              value={item.is_bought}
-              style={styles.switch}
-            />
-          </View>
-          <View style={styles.toggleGroup}>
-            <Text
-              style={[
-                styles.toggleLabel,
-                item.is_need && styles.needLabelActive,
-              ]}
-            >
-              Need
-            </Text>
-            <Switch
-              accessibilityLabel={`Mark ${item.item_name} as a need`}
-              disabled={saving}
-              onValueChange={onToggleNeed}
-              trackColor={{
-                false: colors.switchInactive,
-                true: colors.wishlistNeed,
-              }}
-              thumbColor={colors.switchThumb}
-              value={item.is_need}
-              style={styles.switch}
-            />
-          </View>
+      <View style={styles.toggleControls}>
+        <View style={styles.toggleGroup}>
+          <Text
+            style={[
+              styles.toggleLabel,
+              item.is_bought && styles.boughtLabelActive,
+            ]}
+          >
+            Bought
+          </Text>
+          <Switch
+            accessibilityLabel={`Mark ${item.item_name} as bought`}
+            disabled={saving}
+            onValueChange={onToggleBought}
+            trackColor={{
+              false: colors.switchInactive,
+              true: colors.wishlistBought,
+            }}
+            thumbColor={colors.switchThumb}
+            value={item.is_bought}
+            style={styles.switch}
+          />
         </View>
-      ) : null}
+        <View style={styles.toggleGroup}>
+          <Text
+            style={[
+              styles.toggleLabel,
+              item.is_need && styles.needLabelActive,
+            ]}
+          >
+            Need
+          </Text>
+          <Switch
+            accessibilityLabel={`Mark ${item.item_name} as a need`}
+            disabled={saving}
+            onValueChange={onToggleNeed}
+            trackColor={{
+              false: colors.switchInactive,
+              true: colors.wishlistNeed,
+            }}
+            thumbColor={colors.switchThumb}
+            value={item.is_need}
+            style={styles.switch}
+          />
+        </View>
+      </View>
     </View>
   );
 }
@@ -132,16 +130,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandSurface,
   },
   pressedRow: {
-    opacity: 0.82,
+    opacity: 0.9,
   },
   selectionIndicator: {
-    width: 22,
-    height: 22,
+    width: 32,
+    height: 25,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 11,
+    borderRadius: 13,
   },
   selectedIndicator: {
     backgroundColor: colors.brand,

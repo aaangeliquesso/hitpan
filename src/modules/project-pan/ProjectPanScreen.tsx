@@ -296,6 +296,24 @@ export default function ProjectPanScreen() {
         }
         ListHeaderComponent={
           <>
+            <View style={styles.titleRow}>
+              <Text style={styles.title}>My Project Pan</Text>
+              <Pressable
+                accessibilityLabel="Filter products by category"
+                accessibilityRole="button"
+                onPress={() => {
+                  clearSelection();
+                  openCategoryFilter();
+                }}
+                style={styles.filterButton}
+              >
+                <Ionicons
+                  color={colors.neutralIcon}
+                  name="options-outline"
+                  size={20}
+                />
+              </Pressable>
+            </View>
             {isSelectionMode ? (
               <View style={styles.selectionBar}>
                 <Pressable
@@ -338,44 +356,26 @@ export default function ProjectPanScreen() {
                 </Pressable>
               </View>
             ) : null}
-            {!isSelectionMode ? (
-              <>
-                <View style={styles.titleRow}>
-                  <Text style={styles.title}>My Project Pan</Text>
-                  <Pressable
-                    accessibilityLabel="Filter products by category"
-                    accessibilityRole="button"
-                    onPress={openCategoryFilter}
-                    style={styles.filterButton}
-                  >
-                    <Ionicons
-                      color={colors.neutralIcon}
-                      name="options-outline"
-                      size={20}
-                    />
-                  </Pressable>
-                </View>
-                {activeFilterCount > 0 ? (
-                  <View style={styles.activeFilterRow}>
-                    <Text style={styles.activeFilterText}>
-                      {activeFilterCount} filter
-                      {activeFilterCount === 1 ? '' : 's'} selected
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() =>
-                        setSelectedFilters({
-                          categories: new Set(),
-                          status: 'all',
-                        })
-                      }
-                      style={styles.clearFiltersButton}
-                    >
-                      <Text style={styles.clearFiltersText}>Clear all</Text>
-                    </Pressable>
-                  </View>
-                ) : null}
-              </>
+            {activeFilterCount > 0 ? (
+              <View style={styles.activeFilterRow}>
+                <Text style={styles.activeFilterText}>
+                  {activeFilterCount} filter
+                  {activeFilterCount === 1 ? '' : 's'} selected
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    clearSelection();
+                    setSelectedFilters({
+                      categories: new Set(),
+                      status: 'all',
+                    });
+                  }}
+                  style={styles.clearFiltersButton}
+                >
+                  <Text style={styles.clearFiltersText}>Clear all</Text>
+                </Pressable>
+              </View>
             ) : null}
             {loading && items.length === 0 ? (
               <ActivityIndicator
@@ -579,6 +579,7 @@ export default function ProjectPanScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
+                  clearSelection();
                   setSelectedFilters(draftFilters);
                   setFilterModalVisible(false);
                 }}
