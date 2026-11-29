@@ -317,7 +317,7 @@ export default function WishlistScreen() {
               style={styles.selectAllButton}
             >
               <Text style={styles.selectAllText}>
-                {allVisibleSelected ? 'Clear' : 'Select Loaded'}
+                {allVisibleSelected ? 'Clear' : 'Select all'}
               </Text>
             </Pressable>
             <Pressable
