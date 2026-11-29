@@ -38,7 +38,7 @@ These color roles support a more deliberate beauty routine without obscuring pro
 - Switch between Project Pan and Wishlist analytics.
 - Review yearly Project Pan cohorts with average progress, finished and active counts, category averages, star-rating summaries, and typical finish/rotation durations.
 - Review yearly Wishlist totals and monthly bought-versus-resisted percentages.
-- Expand yearly Project Pan and Wishlist cards to reveal detailed metrics and monthly records.
+- Expand yearly Project Pan cards and yearly Wishlist records to reveal detailed metrics and monthly entries.
 - Use accessible segmented controls and screen reader labels throughout the analytics experience.
 
 ## Screens

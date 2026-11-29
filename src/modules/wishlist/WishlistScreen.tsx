@@ -297,18 +297,24 @@ export default function WishlistScreen() {
             return (
               <View key={yearGroup.year} style={styles.yearSection}>
                 <Pressable
+                  accessibilityLabel={`${yearGroup.year}, ${yearItemCount} ${yearItemCount === 1 ? 'item' : 'items'}`}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: isYearOpen }}
                   onPress={() =>
                     setExpandedYear(isYearOpen ? null : yearGroup.year)
                   }
-                  style={styles.yearHeader}
+                  style={({ pressed }) => [
+                    styles.yearHeader,
+                    pressed && styles.yearHeaderPressed,
+                  ]}
                 >
-                  <Text style={styles.yearLabel}>{yearGroup.year}</Text>
-                  <Text style={styles.yearCount}>
-                    {yearItemCount}{' '}
-                    {yearItemCount === 1 ? 'item' : 'items'}
-                  </Text>
+                  <View style={styles.yearHeaderText}>
+                    <Text style={styles.yearLabel}>{yearGroup.year}</Text>
+                    <Text style={styles.yearCount}>
+                      {yearItemCount}{' '}
+                      {yearItemCount === 1 ? 'item' : 'items'}
+                    </Text>
+                  </View>
                   <Ionicons
                     color={colors.mutedText}
                     name={isYearOpen ? 'chevron-up' : 'chevron-down'}
@@ -316,39 +322,43 @@ export default function WishlistScreen() {
                   />
                 </Pressable>
                 {isYearOpen
-                  ? yearGroup.days.map((group) => (
-                      <View key={group.key} style={styles.dayCard}>
-                        <View style={styles.dayHeader}>
-                          <Text style={styles.dayLabel}>{group.label}</Text>
-                          <View style={styles.itemCountBadge}>
-                            <Text style={styles.itemCountText}>
-                              {group.items.length}{' '}
-                              {group.items.length === 1 ? 'item' : 'items'}
-                            </Text>
+                  ? (
+                      <View style={styles.yearDetails}>
+                        {yearGroup.days.map((group) => (
+                          <View key={group.key} style={styles.dayCard}>
+                            <View style={styles.dayHeader}>
+                              <Text style={styles.dayLabel}>{group.label}</Text>
+                              <View style={styles.itemCountBadge}>
+                                <Text style={styles.itemCountText}>
+                                  {group.items.length}{' '}
+                                  {group.items.length === 1 ? 'item' : 'items'}
+                                </Text>
+                              </View>
+                            </View>
+                            <View style={styles.dayItems}>
+                              {group.items.map((item, index) => (
+                                <WishlistItemRow
+                                  item={item}
+                                  key={item.id}
+                                  onToggleBought={(value) =>
+                                    void updateItem(item.id, {
+                                      is_bought: value,
+                                    })
+                                  }
+                                  onToggleNeed={(value) =>
+                                    void updateItem(item.id, {
+                                      is_need: value,
+                                    })
+                                  }
+                                  rowNumber={group.items.length - index}
+                                  saving={savingIds.has(item.id)}
+                                />
+                              ))}
+                            </View>
                           </View>
-                        </View>
-                        <View style={styles.dayItems}>
-                          {group.items.map((item, index) => (
-                            <WishlistItemRow
-                              item={item}
-                              key={item.id}
-                              onToggleBought={(value) =>
-                                void updateItem(item.id, {
-                                  is_bought: value,
-                                })
-                              }
-                              onToggleNeed={(value) =>
-                                void updateItem(item.id, {
-                                  is_need: value,
-                                })
-                              }
-                              rowNumber={group.items.length - index}
-                              saving={savingIds.has(item.id)}
-                            />
-                          ))}
-                        </View>
+                        ))}
                       </View>
-                    ))
+                    )
                   : null}
               </View>
             );
@@ -455,14 +465,30 @@ const styles = StyleSheet.create({
   },
   yearSection: {
     marginBottom: spacing.sm,
+    backgroundColor: colors.backgroundPrimary,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 14,
+    overflow: 'hidden',
+    shadowColor: colors.textPrimary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 2,
   },
   yearHeader: {
-    minHeight: 44,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.sm,
-    marginBottom: spacing.sm,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.md,
+  },
+  yearHeaderPressed: {
+    opacity: 0.88,
+  },
+  yearHeaderText: {
+    flex: 1,
   },
   yearLabel: {
     color: colors.textPrimary,
@@ -542,16 +568,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   dayCard: {
+    marginHorizontal: spacing.sm,
     marginBottom: spacing.sm,
-    backgroundColor: colors.backgroundPrimary,
-    borderColor: '#E5E7EB',
-    borderWidth: 1,
-    borderRadius: 14,
-    shadowColor: colors.textPrimary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+  },
+  yearDetails: {
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: '#F0F0F0',
   },
   dayHeader: {
     minHeight: 46,
