@@ -106,6 +106,12 @@ export default function ProjectPanScreen() {
       } else {
         hasFocusedProjectPan.current = true;
       }
+
+      return () => {
+        setIsSelectionMode(false);
+        setSelectedIds(new Set());
+        setDeleteConfirmationVisible(false);
+      };
     }, [refresh]),
   );
 

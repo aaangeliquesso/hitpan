@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   ActivityIndicator,
@@ -14,6 +14,7 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
 import { BrandWordmark } from '../../shared/components/BrandWordmark';
 import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
 import { AddWishlistItemModal } from './components/AddWishlistItemModal';
@@ -152,6 +153,18 @@ export default function WishlistScreen() {
   const [deleteConfirmationVisible, setDeleteConfirmationVisible] =
     useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        setIsSelectionMode(false);
+        setSelectedIds(new Set());
+        setDeleteConfirmationVisible(false);
+      },
+      [],
+    ),
+  );
+
   useEffect(() => {
     if (!yearFilterVisible || draftYear === null) {
       setMonthsWithItems([]);
