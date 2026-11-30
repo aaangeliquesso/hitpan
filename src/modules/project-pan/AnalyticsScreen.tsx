@@ -22,7 +22,10 @@ import {
 import { colors, spacing } from '../../shared/ui/theme';
 import type { VanityItem, WishlistItem } from '../../types';
 import { usePanItems } from './hooks/usePanItems';
-import { getCurrentProgressPercentage } from './progress';
+import {
+  getCurrentProgressPercentage,
+  isPanItemFinished,
+} from './progress';
 import { getWishlistItemsForAllYears } from '../wishlist/services/wishlistService';
 import {
   getWishlistItemMonth,
@@ -100,22 +103,8 @@ function getDaysBetween(start: string, end: string): number | null {
   return days >= 0 ? days : null;
 }
 
-function isFinished(item: VanityItem): boolean {
-  if (item.status === 'decluttered') return false;
-  if (item.progress_logs?.length) {
-    return getCurrentProgressPercentage(item, item.progress_logs[0]) >= 100;
-  }
-  if (item.progress_percentage !== null && item.progress_percentage !== undefined) {
-    return getCurrentProgressPercentage(item) >= 100;
-  }
-  if (item.status === 'finished') return true;
-  return (
-    getCurrentProgressPercentage(item, item.progress_logs?.[0]) >= 100
-  );
-}
-
 function getItemProgressPercentage(item: VanityItem): number {
-  if (isFinished(item)) return 100;
+  if (isPanItemFinished(item)) return 100;
 
   const progress = getCurrentProgressPercentage(
     item,
@@ -574,9 +563,10 @@ export default function AnalyticsScreen() {
     return [...itemsByYear.entries()]
       .sort(([yearA], [yearB]) => yearB - yearA)
       .map(([year, cohort]): PanSummary => {
-        const finished = cohort.filter(isFinished);
+        const finished = cohort.filter(isPanItemFinished);
         const activeCount = cohort.filter(
-          (item) => item.status !== 'decluttered' && !isFinished(item),
+          (item) =>
+            item.status !== 'decluttered' && !isPanItemFinished(item),
         ).length;
         const ratedItems = cohort.filter(
           (item) => item.status !== 'decluttered',
@@ -616,7 +606,10 @@ export default function AnalyticsScreen() {
           .filter((days): days is number => days !== null);
         const today = new Date().toISOString().slice(0, 10);
         const activeDurations = cohort
-          .filter((item) => item.status !== 'decluttered' && !isFinished(item))
+          .filter(
+            (item) =>
+              item.status !== 'decluttered' && !isPanItemFinished(item),
+          )
           .map((item) => getDaysBetween(item.acquired_on, today))
           .filter((days): days is number => days !== null);
         const categories: CategorySummary[] = [...categoryMap.values()]

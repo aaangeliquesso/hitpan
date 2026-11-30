@@ -1,9 +1,12 @@
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../../../lib/supabase';
+import type { VanityItem } from '../../../types';
+import { isPanItemFinished } from '../../project-pan/progress';
 
 const PROGRESS_PHOTOS_BUCKET = 'progress-photos';
 const STORAGE_LIST_PAGE_SIZE = 100;
 const STORAGE_REMOVE_BATCH_SIZE = 100;
+const PROFILE_QUERY_PAGE_SIZE = 500;
 
 export interface ProfileSummaryData {
   email: string | null;
@@ -30,6 +33,37 @@ function getDisplayName(user: User): string | null {
   return typeof displayName === 'string' && displayName.trim()
     ? displayName.trim()
     : null;
+}
+
+async function getFinishedPanItemCount(): Promise<number> {
+  let finishedCount = 0;
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from('vanity_items')
+      .select('*, progress_logs(photo_url, logged_at, progress_percentage)')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .order('logged_at', {
+        ascending: false,
+        referencedTable: 'progress_logs',
+      })
+      .limit(1, { referencedTable: 'progress_logs' })
+      .range(offset, offset + PROFILE_QUERY_PAGE_SIZE - 1)
+      .returns<VanityItem[]>();
+
+    if (error) {
+      throw error;
+    }
+
+    finishedCount += data.filter(isPanItemFinished).length;
+    if (data.length < PROFILE_QUERY_PAGE_SIZE) {
+      return finishedCount;
+    }
+
+    offset += PROFILE_QUERY_PAGE_SIZE;
+  }
 }
 
 async function getLatestTimestamp(
@@ -66,31 +100,27 @@ export async function getProfileSummary(): Promise<ProfileSummaryData> {
 
   const [
     productsResult,
-    finishedResult,
     wishlistResult,
+    finishedProducts,
     latestPanUpdate,
     latestProgressLog,
     latestWishlistItem,
   ] = await Promise.all([
     supabase.from('vanity_items').select('id', { count: 'exact', head: true }),
-    supabase
-      .from('vanity_items')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'finished'),
     supabase.from('wishlist_items').select('id', { count: 'exact', head: true }),
+    getFinishedPanItemCount(),
     getLatestTimestamp('vanity_items', 'updated_at'),
     getLatestTimestamp('progress_logs', 'logged_at'),
     getLatestTimestamp('wishlist_items', 'created_at'),
   ]);
 
-  for (const result of [productsResult, finishedResult, wishlistResult]) {
+  for (const result of [productsResult, wishlistResult]) {
     if (result.error) {
       throw result.error;
     }
   }
   if (
     productsResult.count === null ||
-    finishedResult.count === null ||
     wishlistResult.count === null
   ) {
     throw new Error('Unable to retrieve your profile summary counts.');
@@ -111,7 +141,7 @@ export async function getProfileSummary(): Promise<ProfileSummaryData> {
     displayName: getDisplayName(user),
     memberSince: user.created_at ?? null,
     productsTracked: productsResult.count,
-    finishedProducts: finishedResult.count,
+    finishedProducts,
     wishlistItems: wishlistResult.count,
     mostRecentActivity,
   };

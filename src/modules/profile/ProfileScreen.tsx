@@ -31,6 +31,21 @@ import {
   type ProfileSummaryData,
 } from './services/profileService';
 
+function getErrorMessage(cause: unknown, fallback: string): string {
+  if (cause instanceof Error) {
+    return cause.message;
+  }
+  if (
+    typeof cause === 'object' &&
+    cause !== null &&
+    'message' in cause &&
+    typeof cause.message === 'string'
+  ) {
+    return cause.message;
+  }
+  return typeof cause === 'string' && cause.trim() ? cause : fallback;
+}
+
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -59,11 +74,7 @@ export default function ProfileScreen() {
       }
     } catch (cause) {
       if (requestId === loadRequestId.current) {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : 'Unable to load your profile.',
-        );
+        setError(getErrorMessage(cause, 'Unable to load your profile.'));
       }
     } finally {
       if (requestId === loadRequestId.current) {
