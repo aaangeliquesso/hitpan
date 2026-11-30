@@ -1,28 +1,41 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Pressable,
+  RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { supabase } from '../../lib/supabase';
 import {
-  AccountDeletedSignOutError,
-  deleteUserAccount,
-} from '../auth/services/authService';
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
+import { supabase } from '../../lib/supabase';
 import { BrandWordmark } from '../../shared/components/BrandWordmark';
 import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
 import { Header } from '../../shared/components/Header';
+import {
+  getNavbarSafePadding,
+  NAVBAR_HEIGHT,
+} from '../../shared/ui/navigation';
 import { colors, spacing } from '../../shared/ui/theme';
 import { ProfileSummary } from './components/ProfileSummary';
-import { getCurrentUser } from './services/profileService';
+import {
+  AccountDeletedSignOutError,
+  deleteUserAccount,
+  getProfileSummary,
+  type ProfileSummaryData,
+} from './services/profileService';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const [email, setEmail] = useState<string | null>(null);
+  const insets = useSafeAreaInsets();
+  const navbarSafePadding = getNavbarSafePadding(insets.bottom);
+  const [profile, setProfile] = useState<ProfileSummaryData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -32,33 +45,39 @@ export default function ProfileScreen() {
   const [deleteConfirmationVisible, setDeleteConfirmationVisible] =
     useState(false);
   const accountActionInProgress = useRef(false);
+  const loadRequestId = useRef(0);
+
+  const loadProfile = useCallback(async () => {
+    const requestId = ++loadRequestId.current;
+    setLoading(true);
+    setError(null);
+
+    try {
+      const summary = await getProfileSummary();
+      if (requestId === loadRequestId.current) {
+        setProfile(summary);
+      }
+    } catch (cause) {
+      if (requestId === loadRequestId.current) {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : 'Unable to load your profile.',
+        );
+      }
+    } finally {
+      if (requestId === loadRequestId.current) {
+        setLoading(false);
+      }
+    }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-
-    void getCurrentUser()
-      .then((user) => {
-        if (active) {
-          setEmail(user.email ?? null);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(
-            cause instanceof Error ? cause.message : 'Unable to load profile.',
-          );
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
+    void loadProfile();
     return () => {
-      active = false;
+      loadRequestId.current += 1;
     };
-  }, []);
+  }, [loadProfile]);
 
   const handleLogout = async () => {
     if (accountActionInProgress.current) {
@@ -131,22 +150,67 @@ export default function ProfileScreen() {
         <View style={styles.brandHeader}>
           <BrandWordmark width={116} />
         </View>
-        <View style={styles.content}>
-          <Header title="My Profile" subtitle="Your HitPan account." />
-          {loading ? (
-            <ActivityIndicator color={colors.brand} />
-          ) : error ? (
-            <Text style={styles.error}>{error}</Text>
-          ) : (
-            <ProfileSummary
-              deletingAccount={deletingAccount}
-              email={email}
-              onDeleteAccount={confirmDeleteAccount}
-              onLogout={confirmLogout}
-              signingOut={signingOut}
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingBottom: navbarSafePadding + NAVBAR_HEIGHT + spacing.md,
+            },
+          ]}
+          refreshControl={
+            <RefreshControl
+              colors={[colors.brand]}
+              onRefresh={() => void loadProfile()}
+              refreshing={loading}
+              tintColor={colors.brand}
             />
+          }
+          showsVerticalScrollIndicator={false}
+          style={styles.scrollView}
+        >
+          <Header title="My Profile" subtitle="Your HitPan account." />
+          {loading && !profile ? (
+            <View style={styles.status}>
+              <ActivityIndicator color={colors.brand} />
+              <Text style={styles.statusText}>Loading your profile...</Text>
+            </View>
+          ) : error && !profile ? (
+            <View style={styles.errorCard}>
+              <View style={styles.errorHeading}>
+                <View style={styles.errorIcon}>
+                  <Text style={styles.errorIconText}>!</Text>
+                </View>
+                <Text style={styles.errorTitle}>Profile unavailable</Text>
+              </View>
+              <Text style={styles.error}>{error}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void loadProfile()}
+                style={({ pressed }) => [
+                  styles.retryButton,
+                  pressed && styles.retryButtonPressed,
+                ]}
+              >
+                <Text style={styles.retryText}>Try Again</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              {error ? (
+                <View style={styles.refreshError}>
+                  <Text style={styles.error}>{error}</Text>
+                </View>
+              ) : null}
+              <ProfileSummary
+                deletingAccount={deletingAccount}
+                profile={profile}
+                onDeleteAccount={confirmDeleteAccount}
+                onLogout={confirmLogout}
+                signingOut={signingOut}
+              />
+            </>
           )}
-        </View>
+        </ScrollView>
       </SafeAreaView>
       <ConfirmationModal
         cancelText="Go Back"
@@ -166,7 +230,7 @@ export default function ProfileScreen() {
         cancelText="Keep Account"
         confirmText="Delete"
         loading={deletingAccount}
-        message="This action is permanent. All your tracked vanity items, progress photos, and profile data will be permanently deleted."
+        message="Deleting your account is irreversible. Your Project Pan and Wishlist records, progress photos, and profile data will be permanently deleted."
         onCancel={() => setDeleteConfirmationVisible(false)}
         onConfirm={() => void handleDeleteAccount()}
         title="Delete account?"
@@ -183,9 +247,62 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cream,
   },
   content: {
-    flex: 1,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
+    paddingBottom: spacing.xl,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  status: {
+    alignItems: 'center',
+    paddingVertical: spacing.xl,
+    gap: spacing.sm,
+  },
+  statusText: {
+    color: colors.mutedText,
+    fontSize: 14,
+  },
+  errorCard: {
+    padding: spacing.lg,
+    backgroundColor: colors.backgroundPrimary,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 18,
+    gap: spacing.md,
+    shadowColor: colors.textPrimary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  errorHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  errorIcon: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    backgroundColor: colors.errorSurface,
+  },
+  errorIconText: {
+    color: colors.error,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  errorTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  refreshError: {
+    padding: spacing.sm,
+    backgroundColor: colors.errorSurface,
+    borderRadius: 10,
   },
   brandHeader: {
     alignItems: 'center',
@@ -194,8 +311,23 @@ const styles = StyleSheet.create({
   },
   error: {
     color: colors.error,
-    padding: spacing.md,
-    backgroundColor: colors.errorSurface,
-    borderRadius: 12,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  retryButton: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.brand,
+    borderRadius: 10,
+  },
+  retryButtonPressed: {
+    backgroundColor: colors.brandSurface,
+  },
+  retryText: {
+    color: colors.brand,
+    fontSize: 14,
+    fontWeight: '700',
   },
 });

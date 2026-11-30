@@ -1,11 +1,199 @@
+import type { User } from '@supabase/supabase-js';
 import { supabase } from '../../../lib/supabase';
 
-export async function getCurrentUser() {
-  const { data, error } = await supabase.auth.getUser();
+const PROGRESS_PHOTOS_BUCKET = 'progress-photos';
+const STORAGE_LIST_PAGE_SIZE = 100;
+const STORAGE_REMOVE_BATCH_SIZE = 100;
+
+export interface ProfileSummaryData {
+  email: string | null;
+  displayName: string | null;
+  memberSince: string | null;
+  productsTracked: number;
+  finishedProducts: number;
+  wishlistItems: number;
+  mostRecentActivity: string | null;
+}
+
+export class AccountDeletedSignOutError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AccountDeletedSignOutError';
+  }
+}
+
+function getDisplayName(user: User): string | null {
+  const metadata = user.user_metadata;
+  const displayName =
+    metadata.display_name ?? metadata.full_name ?? metadata.name;
+
+  return typeof displayName === 'string' && displayName.trim()
+    ? displayName.trim()
+    : null;
+}
+
+async function getLatestTimestamp(
+  table: 'vanity_items' | 'progress_logs' | 'wishlist_items',
+  column: 'updated_at' | 'logged_at' | 'created_at',
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from(table)
+    .select(column)
+    .order(column, { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
   if (error) {
     throw error;
   }
 
-  return data.user;
+  const timestamp = data ? Object.values(data)[0] : null;
+  return typeof timestamp === 'string' ? timestamp : null;
+}
+
+export async function getProfileSummary(): Promise<ProfileSummaryData> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError) {
+    throw userError;
+  }
+  if (!user) {
+    throw new Error('Sign in to view your profile.');
+  }
+
+  const [
+    productsResult,
+    finishedResult,
+    wishlistResult,
+    latestPanUpdate,
+    latestProgressLog,
+    latestWishlistItem,
+  ] = await Promise.all([
+    supabase.from('vanity_items').select('id', { count: 'exact', head: true }),
+    supabase
+      .from('vanity_items')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'finished'),
+    supabase.from('wishlist_items').select('id', { count: 'exact', head: true }),
+    getLatestTimestamp('vanity_items', 'updated_at'),
+    getLatestTimestamp('progress_logs', 'logged_at'),
+    getLatestTimestamp('wishlist_items', 'created_at'),
+  ]);
+
+  for (const result of [productsResult, finishedResult, wishlistResult]) {
+    if (result.error) {
+      throw result.error;
+    }
+  }
+  if (
+    productsResult.count === null ||
+    finishedResult.count === null ||
+    wishlistResult.count === null
+  ) {
+    throw new Error('Unable to retrieve your profile summary counts.');
+  }
+
+  const activities = [
+    latestPanUpdate,
+    latestProgressLog,
+    latestWishlistItem,
+  ].filter((timestamp): timestamp is string => timestamp !== null);
+  const mostRecentActivity =
+    activities.sort(
+      (left, right) => Date.parse(right) - Date.parse(left),
+    )[0] ?? null;
+
+  return {
+    email: user.email ?? null,
+    displayName: getDisplayName(user),
+    memberSince: user.created_at ?? null,
+    productsTracked: productsResult.count,
+    finishedProducts: finishedResult.count,
+    wishlistItems: wishlistResult.count,
+    mostRecentActivity,
+  };
+}
+
+async function listUserPhotoPaths(
+  userId: string,
+  folderPath: string,
+): Promise<string[]> {
+  const paths: string[] = [];
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await supabase.storage
+      .from(PROGRESS_PHOTOS_BUCKET)
+      .list(folderPath, { limit: STORAGE_LIST_PAGE_SIZE, offset });
+
+    if (error) {
+      throw error;
+    }
+
+    for (const entry of data) {
+      const entryPath = `${folderPath}/${entry.name}`;
+
+      if (!entryPath.startsWith(`${userId}/`)) {
+        continue;
+      }
+
+      if (entry.id === null) {
+        paths.push(...(await listUserPhotoPaths(userId, entryPath)));
+      } else {
+        paths.push(entryPath);
+      }
+    }
+
+    if (data.length < STORAGE_LIST_PAGE_SIZE) {
+      break;
+    }
+
+    offset += STORAGE_LIST_PAGE_SIZE;
+  }
+
+  return paths;
+}
+
+export async function deleteUserAccount(): Promise<void> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError) {
+    throw userError;
+  }
+  if (!user) {
+    throw new Error('Sign in before deleting your account.');
+  }
+
+  const photoPaths = await listUserPhotoPaths(user.id, user.id);
+  for (
+    let index = 0;
+    index < photoPaths.length;
+    index += STORAGE_REMOVE_BATCH_SIZE
+  ) {
+    const { error } = await supabase.storage
+      .from(PROGRESS_PHOTOS_BUCKET)
+      .remove(photoPaths.slice(index, index + STORAGE_REMOVE_BATCH_SIZE));
+
+    if (error) {
+      throw error;
+    }
+  }
+
+  const { error: deletionError } = await supabase.rpc('delete_user_account');
+  if (deletionError) {
+    throw deletionError;
+  }
+
+  const { error: signOutError } = await supabase.auth.signOut();
+  if (signOutError) {
+    throw new AccountDeletedSignOutError(
+      `Your account was deleted, but signing out failed: ${signOutError.message}`,
+    );
+  }
 }
