@@ -168,7 +168,7 @@ export default function ProfileScreen() {
           showsVerticalScrollIndicator={false}
           style={styles.scrollView}
         >
-          <Header title="My Profile" subtitle="Your HitPan account." />
+          <Header title="My Profile" />
           {loading && !profile ? (
             <View style={styles.status}>
               <ActivityIndicator color={colors.brand} />
