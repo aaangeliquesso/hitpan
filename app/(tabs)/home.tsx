@@ -1,1 +1,1 @@
-export { default } from '../../src/modules/project-pan/AnalyticsScreen';
+export { default } from '../../src/modules/home/HomeScreen';
