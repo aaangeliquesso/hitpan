@@ -150,7 +150,7 @@ export function ProfileSummary({
           </View>
           <Text style={styles.privacyText}>
             Your Project Pan and Wishlist records are stored privately in your
-            Supabase account and are available only to you while signed in.
+            account and are available only to you while signed in.
           </Text>
         </View>
       </View>
