@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -30,14 +30,20 @@ import {
 } from '../wishlist/services/wishlistService';
 import { LogProgressModal } from '../project-pan/components/LogProgressModal';
 import { ProgressBar } from '../project-pan/components/ProgressBar';
+import { AddPanItemModal } from '../project-pan/components/AddPanItemModal';
 import { createProgressLog } from '../project-pan/services/progressLogService';
 import {
   getCurrentProgressPercentage,
   getProgressTextColor,
 } from '../project-pan/progress';
-import { getPanItems } from '../project-pan/services/panService';
+import {
+  createPanItem,
+  getPanItems,
+  type NewPanItemInput,
+} from '../project-pan/services/panService';
 import type { CreateProgressLogInput } from '../project-pan/services/progressLogService';
 import type { CreateWishlistItemInput } from '../wishlist/services/wishlistService';
+import { SelectPanProductModal } from './components/SelectPanProductModal';
 
 const MAX_PENDING_WISHLIST_ITEMS = 3;
 const MAX_SPOTLIGHT_PAN_ITEMS = 3;
@@ -129,7 +135,6 @@ function SectionHeading({
 }
 
 export default function HomeScreen() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const navbarSafePadding = getNavbarSafePadding(insets.bottom);
   const [wishlistItems, setWishlistItems] = useState<WishlistItem[]>([]);
@@ -139,6 +144,8 @@ export default function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [addWishlistVisible, setAddWishlistVisible] = useState(false);
+  const [addPanVisible, setAddPanVisible] = useState(false);
+  const [panPickerVisible, setPanPickerVisible] = useState(false);
   const [selectedPanItem, setSelectedPanItem] = useState<VanityItem | null>(
     null,
   );
@@ -228,6 +235,12 @@ export default function HomeScreen() {
     setActionError(null);
   }
 
+  async function savePanItem(input: NewPanItemInput) {
+    const createdItem = await createPanItem(input);
+    setPanItems((current) => [createdItem, ...current]);
+    setActionError(null);
+  }
+
   async function markWishlistItemBought(item: WishlistItem) {
     if (updatingWishlistIds.has(item.id)) {
       return;
@@ -283,11 +296,21 @@ export default function HomeScreen() {
   }
 
   function handleQuickPanAction() {
-    if (activePanItems[0]) {
+    if (activePanItems.length === 1) {
       openPanProgress(activePanItems[0]);
       return;
     }
-    router.push('/(tabs)/index');
+    setPanPickerVisible(true);
+  }
+
+  function choosePanProduct(item: VanityItem) {
+    setPanPickerVisible(false);
+    openPanProgress(item);
+  }
+
+  function addProductFromPicker() {
+    setPanPickerVisible(false);
+    requestAnimationFrame(() => setAddPanVisible(true));
   }
 
   if (loading && !hasLoaded.current) {
@@ -595,6 +618,18 @@ export default function HomeScreen() {
         onClose={() => setAddWishlistVisible(false)}
         onSave={saveWishlistItem}
         visible={addWishlistVisible}
+      />
+      <AddPanItemModal
+        onClose={() => setAddPanVisible(false)}
+        onSave={savePanItem}
+        visible={addPanVisible}
+      />
+      <SelectPanProductModal
+        onAddProduct={addProductFromPicker}
+        onClose={() => setPanPickerVisible(false)}
+        onSelect={choosePanProduct}
+        products={activePanItems}
+        visible={panPickerVisible}
       />
       {selectedPanItem ? (
         <LogProgressModal
