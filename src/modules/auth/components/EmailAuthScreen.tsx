@@ -145,7 +145,7 @@ export function EmailAuthScreen({ initialMode }: EmailAuthScreenProps) {
         });
         if (error) throw error;
         if (data.session) {
-          router.replace('/(tabs)/home');
+          router.replace('/(tabs)/wishlist');
           return;
         }
         setFeedback({
@@ -161,7 +161,7 @@ export function EmailAuthScreen({ initialMode }: EmailAuthScreenProps) {
         password: values.password,
       });
       if (error) throw error;
-      router.replace('/(tabs)/home');
+      router.replace('/(tabs)/wishlist');
     } catch (error) {
       if (values.mode === 'signup') {
         console.error('SignUp Error:', error);

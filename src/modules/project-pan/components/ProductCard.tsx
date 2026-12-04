@@ -115,7 +115,7 @@ export function ProductCard({
             />
           ) : null}
           <ProductTagBadge label={item.category} type="category" />
-          <View style={styles.rating}>
+          <View pointerEvents="none" style={styles.rating}>
             <StarRating rating={item.rating ?? 0} />
           </View>
         </View>

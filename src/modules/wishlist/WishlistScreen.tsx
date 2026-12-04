@@ -30,6 +30,7 @@ import { WishlistYearFilter } from './components/WishlistYearFilter';
 import {
   deleteWishlistItems,
   getWishlistMonthsWithItems,
+  getWishlistItemsForYear,
 } from './services/wishlistService';
 import {
   filterWishlistByYear,
@@ -130,6 +131,25 @@ export default function WishlistScreen() {
   const [monthsWithItems, setMonthsWithItems] = useState<number[]>([]);
   const [monthsLoading, setMonthsLoading] = useState(false);
   const [monthsError, setMonthsError] = useState<Error | null>(null);
+  const [mindfulItems, setMindfulItems] = useState<WishlistItem[]>([]);
+  const [mindfulLoading, setMindfulLoading] = useState(true);
+  const [mindfulError, setMindfulError] = useState<Error | null>(null);
+  const [mindfulExpanded, setMindfulExpanded] = useState(true);
+  const loadMindfulItems = useCallback(async () => {
+    setMindfulLoading(true);
+    setMindfulError(null);
+    try {
+      setMindfulItems(await getWishlistItemsForYear(2026));
+    } catch (cause) {
+      setMindfulError(
+        cause instanceof Error
+          ? cause
+          : new Error('Unable to load 2026 wishlist analytics.'),
+      );
+    } finally {
+      setMindfulLoading(false);
+    }
+  }, []);
   const {
     items,
     accountCreatedAt,
@@ -156,12 +176,15 @@ export default function WishlistScreen() {
 
   useFocusEffect(
     useCallback(
-      () => () => {
-        setIsSelectionMode(false);
-        setSelectedIds(new Set());
-        setDeleteConfirmationVisible(false);
+      () => {
+        void loadMindfulItems();
+        return () => {
+          setIsSelectionMode(false);
+          setSelectedIds(new Set());
+          setDeleteConfirmationVisible(false);
+        };
       },
-      [],
+      [loadMindfulItems],
     ),
   );
 
@@ -216,6 +239,25 @@ export default function WishlistScreen() {
     [filteredItems],
   );
   const allYearGroups = useMemo(() => createYearGroups(items), [items]);
+  const mindfulSummary = useMemo(() => {
+    const total = mindfulItems.length;
+    const bought = mindfulItems.filter((item) => item.is_bought).length;
+    const unbought = total - bought;
+    const needs = mindfulItems.filter((item) => item.is_need).length;
+    const wants = total - needs;
+    const unboughtPercentage = total
+      ? Math.round((unbought / total) * 100)
+      : 0;
+    return {
+      total,
+      bought,
+      unbought,
+      needs,
+      wants,
+      unboughtPercentage,
+      boughtPercentage: 100 - unboughtPercentage,
+    };
+  }, [mindfulItems]);
   const activeFilterCount =
     (selectedYear === null ? 0 : 1) + (selectedMonth === null ? 0 : 1);
   const visibleIds = filteredItems.map((item) => item.id);
@@ -300,6 +342,7 @@ export default function WishlistScreen() {
             onRefresh={() => {
               clearSelection();
               void refresh();
+              void loadMindfulItems();
             }}
             refreshing={loading}
             tintColor={colors.brand}
@@ -325,6 +368,93 @@ export default function WishlistScreen() {
               size={20}
             />
           </Pressable>
+        </View>
+        <View style={styles.mindfulCard}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: mindfulExpanded }}
+            onPress={() => setMindfulExpanded((expanded) => !expanded)}
+            style={styles.mindfulHeader}
+          >
+            <View style={styles.mindfulHeading}>
+              <Text style={styles.mindfulTitle}>
+                2026 Mindful Spending Overview
+              </Text>
+              <Text style={styles.mindfulSubtitle}>
+                {mindfulSummary.total}{' '}
+                {mindfulSummary.total === 1 ? 'wishlist item' : 'wishlist items'}
+              </Text>
+            </View>
+            <Ionicons
+              color={colors.mutedText}
+              name={mindfulExpanded ? 'chevron-up' : 'chevron-down'}
+              size={18}
+            />
+          </Pressable>
+          {mindfulExpanded ? (
+            <View style={styles.mindfulDetails}>
+              {mindfulLoading ? (
+                <ActivityIndicator color={colors.brand} />
+              ) : mindfulError ? (
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {mindfulError.message}
+                </Text>
+              ) : (
+                <>
+                  <Text style={styles.mindfulSectionTitle}>
+                    Mindful Spending Ratio
+                  </Text>
+                  <View style={styles.mindfulRatioLabels}>
+                    <Text style={styles.mindfulUnboughtText}>
+                      Unbought {mindfulSummary.unboughtPercentage}% ·{' '}
+                      {mindfulSummary.unbought}
+                    </Text>
+                    <Text style={styles.mindfulBoughtText}>
+                      Bought {mindfulSummary.boughtPercentage}% ·{' '}
+                      {mindfulSummary.bought}
+                    </Text>
+                  </View>
+                  <View
+                    accessibilityLabel={`${mindfulSummary.unboughtPercentage}% unbought, ${mindfulSummary.boughtPercentage}% bought`}
+                    accessibilityRole="progressbar"
+                    style={styles.mindfulRatioTrack}
+                  >
+                    {mindfulSummary.total > 0 ? (
+                      <>
+                        <View
+                          style={[
+                            styles.mindfulUnboughtBar,
+                            { width: `${mindfulSummary.unboughtPercentage}%` },
+                          ]}
+                        />
+                        <View
+                          style={[
+                            styles.mindfulBoughtBar,
+                            { width: `${mindfulSummary.boughtPercentage}%` },
+                          ]}
+                        />
+                      </>
+                    ) : null}
+                  </View>
+                  <Text style={styles.mindfulSectionTitle}>
+                    Need vs. Want Split
+                  </Text>
+                  <View style={styles.mindfulSplit}>
+                    <View style={styles.needPill}>
+                      <Text style={styles.needPillText}>
+                        Need · {mindfulSummary.needs}
+                      </Text>
+                    </View>
+                    <View style={styles.wantPill}>
+                      <Text style={styles.wantPillText}>
+                        Want · {mindfulSummary.wants}
+                      </Text>
+                    </View>
+                  </View>
+                </>
+              )}
+            </View>
+          ) : null}
         </View>
         {isSelectionMode ? (
           <View style={styles.selectionBar}>
@@ -482,12 +612,12 @@ export default function WishlistScreen() {
                                   onToggleBought={(value) =>
                                     void updateItem(item.id, {
                                       is_bought: value,
-                                    })
+                                    }).then(loadMindfulItems)
                                   }
                                   onToggleNeed={(value) =>
                                     void updateItem(item.id, {
                                       is_need: value,
-                                    })
+                                    }).then(loadMindfulItems)
                                   }
                                   rowNumber={group.items.length - index}
                                   saving={savingIds.has(item.id)}
@@ -538,6 +668,7 @@ export default function WishlistScreen() {
         onClose={() => setAddModalVisible(false)}
         onSave={async (input) => {
           await addItem(input);
+          await loadMindfulItems();
           setSelectedYear(null);
           setSelectedMonth(null);
           setExpandedYear(currentYear);
@@ -673,6 +804,106 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: 23,
+    fontWeight: '700',
+  },
+  mindfulCard: {
+    marginBottom: spacing.md,
+    padding: spacing.md,
+    backgroundColor: colors.backgroundPrimary,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    shadowColor: colors.textPrimary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  mindfulHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  mindfulHeading: {
+    flex: 1,
+  },
+  mindfulTitle: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  mindfulSubtitle: {
+    marginTop: 3,
+    color: colors.mutedText,
+    fontSize: 12,
+  },
+  mindfulDetails: {
+    marginTop: spacing.md,
+    gap: spacing.sm,
+  },
+  mindfulSectionTitle: {
+    marginTop: spacing.xs,
+    color: colors.textPrimary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  mindfulRatioLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
+  mindfulUnboughtText: {
+    color: colors.success,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  mindfulBoughtText: {
+    color: colors.brand,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  mindfulRatioTrack: {
+    height: 10,
+    flexDirection: 'row',
+    overflow: 'hidden',
+    backgroundColor: colors.border,
+    borderRadius: 5,
+  },
+  mindfulUnboughtBar: {
+    height: '100%',
+    backgroundColor: '#4A7C59',
+  },
+  mindfulBoughtBar: {
+    height: '100%',
+    backgroundColor: '#7A2033',
+  },
+  mindfulSplit: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  needPill: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.wishlistNeedSurface,
+    borderRadius: 12,
+  },
+  needPillText: {
+    color: '#4A7C59',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  wantPill: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.brandSurface,
+    borderRadius: 12,
+  },
+  wantPillText: {
+    color: colors.brand,
+    fontSize: 12,
     fontWeight: '700',
   },
   yearSection: {

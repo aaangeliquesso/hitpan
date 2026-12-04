@@ -46,10 +46,9 @@ These color roles support a more deliberate beauty routine without obscuring pro
 ## Screens
 
 - **Splash and authentication:** app launch, sign-in, and sign-up.
-- **Analytics dashboard:** segmented Project Pan and Wishlist summaries with yearly and monthly metrics.
-- **Project Pan dashboard:** product list, status and category filters, and product creation.
+- **Wishlist tab:** 2026 mindful spending overview, year filtering, chronological day cards, and Bought/Need switches.
+- **Project Pan tab:** product list, status and category filters, product creation, and 2026 insights.
 - **Product details:** product information, rating, completion progress, and progress logs.
-- **Wishlist tab:** year filtering, month groups, counters, and Bought/Need switches.
 - **User profile:** account email, log out, and permanent account deletion.
 
 ## Tech Stack
@@ -68,7 +67,6 @@ hitpan/
 ├── app/
 │   ├── (tabs)/
 │   │   ├── _layout.tsx
-│   │   ├── home.tsx
 │   │   ├── index.tsx
 │   │   ├── profile.tsx
 │   │   └── wishlist.tsx

@@ -49,19 +49,19 @@ export default function TabLayout() {
         ],
         tabBarItemStyle: styles.tabBarItem,
         tabBarShowLabel: false,
-        tabBarActiveTintColor: colors.brand,
+        tabBarActiveTintColor: '#7A2033',
         tabBarInactiveTintColor: colors.textSecondary,
       }}
     >
       <Tabs.Screen
-        name="home"
+        name="wishlist"
         options={{
-          title: 'Home',
+          title: 'Wishlist',
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
               color={String(color)}
               focused={focused}
-              name="home-outline"
+              name="heart-outline"
             />
           ),
         }}
@@ -75,19 +75,6 @@ export default function TabLayout() {
               color={String(color)}
               focused={focused}
               name="disc-outline"
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="wishlist"
-        options={{
-          title: 'Wishlist',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              color={String(color)}
-              focused={focused}
-              name="heart-outline"
             />
           ),
         }}

@@ -29,10 +29,35 @@ import { ProductCard } from './components/ProductCard';
 import { getCategoryGroup, PRODUCT_CATEGORIES } from './categories';
 import { usePanItems } from './hooks/usePanItems';
 import { createPanItem, deletePanItems } from './services/panService';
-import { getCurrentProgressPercentage } from './progress';
+import {
+  getCurrentProgressPercentage,
+  isPanItemFinished,
+} from './progress';
 import type { VanityItem } from '../../types';
 
 type StatusFilter = 'all' | 'in_progress' | 'finished';
+type ProjectPanView = 'products' | 'insights';
+
+const INSIGHTS_YEAR = 2026;
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+
+interface CategoryInsight {
+  category: string;
+  total: number;
+  panned: number;
+}
+
+function getElapsedDays(
+  start: string | null | undefined,
+  end: string | null | undefined,
+): number | null {
+  if (!start || !end) return null;
+  const startTime = Date.parse(start);
+  const endTime = Date.parse(end);
+  if (!Number.isFinite(startTime) || !Number.isFinite(endTime)) return null;
+  const days = (endTime - startTime) / DAY_IN_MS;
+  return days >= 0 ? days : null;
+}
 
 interface FilterState {
   categories: Set<string>;
@@ -83,6 +108,7 @@ export default function ProjectPanScreen() {
   const navbarSafePadding = getNavbarSafePadding(insets.bottom);
   const { items, loading, error, refresh, addItem, removeItems } = usePanItems();
   const hasFocusedProjectPan = useRef(false);
+  const [activeView, setActiveView] = useState<ProjectPanView>('products');
   const [selectedFilters, setSelectedFilters] = useState<FilterState>(() => ({
     categories: new Set(),
     status: 'all',
@@ -264,12 +290,127 @@ export default function ProjectPanScreen() {
         : []),
     ];
   }, [filteredItems]);
+  const insights = useMemo(() => {
+    const records = items.filter((item) => {
+      const acquiredTime = Date.parse(item.acquired_on);
+      return (
+        Number.isFinite(acquiredTime) &&
+        new Date(acquiredTime).getUTCFullYear() === INSIGHTS_YEAR
+      );
+    });
+    const finished = records.filter(isPanItemFinished);
+    const activeCount = records.filter(
+      (item) => item.status !== 'decluttered' && !isPanItemFinished(item),
+    ).length;
+    const ratings = finished
+      .map((item) => item.rating)
+      .filter(
+        (rating): rating is number =>
+          typeof rating === 'number' &&
+          Number.isFinite(rating) &&
+          rating >= 1 &&
+          rating <= 5,
+      );
+    const categoryMap = new Map<string, CategoryInsight>();
+    for (const item of records) {
+      const category = item.category || 'Uncategorized';
+      const summary = categoryMap.get(category) ?? {
+        category,
+        total: 0,
+        panned: 0,
+      };
+      summary.total += 1;
+      if (isPanItemFinished(item)) summary.panned += 1;
+      categoryMap.set(category, summary);
+    }
+    const durations = finished
+      .map((item) => {
+        const latestProgressDate = item.progress_logs?.[0]?.logged_at;
+        const completionDate =
+          latestProgressDate && Number.isFinite(Date.parse(latestProgressDate))
+            ? latestProgressDate
+            : item.updated_at;
+        return getElapsedDays(item.acquired_on, completionDate);
+      })
+      .filter((days): days is number => days !== null);
+    const categories = [...categoryMap.values()].sort(
+      (left, right) =>
+        right.total - left.total ||
+        right.panned - left.panned ||
+        left.category.localeCompare(right.category),
+    );
+    return {
+      total: records.length,
+      panned: finished.length,
+      activeCount,
+      completionPercentage: records.length
+        ? Math.round((finished.length / records.length) * 100)
+        : 0,
+      holyGrails: ratings.filter((rating) => rating >= 4).length,
+      wontRebuy: ratings.filter((rating) => rating <= 3).length,
+      categories,
+      averageDaysToPan: durations.length
+        ? Math.round(
+            durations.reduce((sum, days) => sum + days, 0) / durations.length,
+          )
+        : null,
+    };
+  }, [items]);
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.brandHeader}>
         <BrandWordmark width={116} />
       </View>
+      <View style={styles.screenHeading}>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>My Project Pan</Text>
+          {activeView === 'products' ? (
+            <Pressable
+              accessibilityLabel="Filter products by category"
+              accessibilityRole="button"
+              onPress={() => {
+                clearSelection();
+                openCategoryFilter();
+              }}
+              style={styles.filterButton}
+            >
+              <Ionicons
+                color={colors.neutralIcon}
+                name="options-outline"
+                size={20}
+              />
+            </Pressable>
+          ) : null}
+        </View>
+        <View style={styles.segmentedControl}>
+          {(['products', 'insights'] as const).map((view) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: activeView === view }}
+              key={view}
+              onPress={() => {
+                if (view === 'insights') clearSelection();
+                setActiveView(view);
+              }}
+              style={[
+                styles.segmentButton,
+                activeView === view && styles.activeSegmentButton,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  activeView === view && styles.activeSegmentText,
+                ]}
+              >
+                {view === 'products' ? 'Products' : 'Insights'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+      {activeView === 'products' ? (
       <SectionList
         contentContainerStyle={styles.content}
         keyExtractor={(item) => item.id}
@@ -302,24 +443,6 @@ export default function ProjectPanScreen() {
         }
         ListHeaderComponent={
           <>
-            <View style={styles.titleRow}>
-              <Text style={styles.title}>My Project Pan</Text>
-              <Pressable
-                accessibilityLabel="Filter products by category"
-                accessibilityRole="button"
-                onPress={() => {
-                  clearSelection();
-                  openCategoryFilter();
-                }}
-                style={styles.filterButton}
-              >
-                <Ionicons
-                  color={colors.neutralIcon}
-                  name="options-outline"
-                  size={20}
-                />
-              </Pressable>
-            </View>
             {isSelectionMode ? (
               <View style={styles.selectionBar}>
                 <Pressable
@@ -427,7 +550,153 @@ export default function ProjectPanScreen() {
         sections={error ? [] : productSections}
         stickySectionHeadersEnabled={false}
       />
-      {!isSelectionMode ? (
+      ) : (
+        <ScrollView
+          contentContainerStyle={[
+            styles.insightsContent,
+            { paddingBottom: navbarSafePadding + NAVBAR_HEIGHT + spacing.lg },
+          ]}
+          refreshControl={
+            <RefreshControl
+              onRefresh={() => void refresh()}
+              refreshing={loading}
+              tintColor={colors.brand}
+            />
+          }
+          showsVerticalScrollIndicator={false}
+        >
+          {loading && items.length === 0 ? (
+            <ActivityIndicator color={colors.brand} style={styles.loader} />
+          ) : null}
+          {error ? <Text style={styles.error}>{error.message}</Text> : null}
+          <View style={styles.insightCard}>
+            <Text style={styles.insightTitle}>
+              {INSIGHTS_YEAR} Pan Completion Rate
+            </Text>
+            <View style={styles.completionSummary}>
+              <View>
+                <Text style={styles.completionCount}>
+                  {insights.panned} of {insights.total} panned
+                </Text>
+                <Text style={styles.insightCaption}>
+                  {insights.activeCount} active in rotation
+                </Text>
+              </View>
+              <Text style={styles.completionPercentage}>
+                {insights.completionPercentage}%
+              </Text>
+            </View>
+            <View
+              accessibilityLabel={`${insights.panned} of ${insights.total} products panned`}
+              accessibilityRole="progressbar"
+              style={styles.completionTrack}
+            >
+              {insights.total > 0 ? (
+                <>
+                  <View
+                    style={[
+                      styles.completedBar,
+                      {
+                        width: `${(insights.panned / insights.total) * 100}%`,
+                      },
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.activeBar,
+                      {
+                        width: `${(insights.activeCount / insights.total) * 100}%`,
+                      },
+                    ]}
+                  />
+                </>
+              ) : null}
+            </View>
+          </View>
+
+          <View style={styles.insightCard}>
+            <Text style={styles.insightTitle}>
+              Repurchase Verdict (Star Rating Split)
+            </Text>
+            <View style={styles.verdictPills}>
+              <View style={styles.holyGrailPill}>
+                <Text style={styles.holyGrailCount}>
+                  {insights.holyGrails}
+                </Text>
+                <Text style={styles.holyGrailLabel}>
+                  Holy Grails · 4–5 ★
+                </Text>
+              </View>
+              <View style={styles.wontRebuyPill}>
+                <Text style={styles.wontRebuyCount}>{insights.wontRebuy}</Text>
+                <Text style={styles.wontRebuyLabel}>
+                  Won't Rebuy · 1–3 ★
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.insightCard}>
+            <Text style={styles.insightTitle}>Category Progress</Text>
+            {insights.categories.length ? (
+              insights.categories.map((category) => (
+                <View key={category.category} style={styles.categoryInsight}>
+                  <View style={styles.categoryInsightHeader}>
+                    <Text style={styles.categoryInsightName}>
+                      {category.category}
+                    </Text>
+                    <Text style={styles.categoryInsightCount}>
+                      {category.panned} / {category.total} panned
+                    </Text>
+                  </View>
+                  <View
+                    accessibilityLabel={`${category.category}: ${category.panned} of ${category.total} panned`}
+                    accessibilityRole="progressbar"
+                    style={styles.categoryTrack}
+                  >
+                    <View
+                      style={[
+                        styles.completedBar,
+                        {
+                          width: `${
+                            category.total
+                              ? (category.panned / category.total) * 100
+                              : 0
+                          }%`,
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+              ))
+            ) : (
+              <Text style={styles.insightCaption}>
+                No 2026 products to group by category yet.
+              </Text>
+            )}
+          </View>
+
+          <View style={styles.insightCard}>
+            <Text style={styles.insightTitle}>Average Time to Hit Pan</Text>
+            <View style={styles.averageTime}>
+              <Ionicons
+                color={colors.brand}
+                name="time-outline"
+                size={22}
+              />
+              <Text style={styles.averageTimeValue}>
+                {insights.averageDaysToPan === null
+                  ? '—'
+                  : `${insights.averageDaysToPan} days`}
+              </Text>
+            </View>
+            <Text style={styles.insightCaption}>
+              From purchase or start date to completion
+            </Text>
+          </View>
+        </ScrollView>
+      )}
+      {activeView === 'products' && !isSelectionMode ? (
         <Pressable
           accessibilityLabel="Add product"
           accessibilityRole="button"
@@ -639,15 +908,178 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     marginBottom: spacing.md,
   },
+  screenHeading: {
+    paddingHorizontal: spacing.md,
+  },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.md,
   },
   title: {
     color: colors.text,
     fontSize: 23,
+    fontWeight: '700',
+  },
+  segmentedControl: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    marginBottom: spacing.md,
+    padding: 4,
+    backgroundColor: colors.backgroundSecondary,
+    borderRadius: 22,
+  },
+  segmentButton: {
+    flex: 1,
+    minHeight: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 19,
+  },
+  activeSegmentButton: {
+    backgroundColor: '#7A2033',
+  },
+  segmentText: {
+    color: colors.mutedText,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  activeSegmentText: {
+    color: '#FFFFFF',
+  },
+  insightsContent: {
+    flexGrow: 1,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.lg,
+    gap: spacing.md,
+  },
+  insightCard: {
+    padding: spacing.md,
+    backgroundColor: colors.backgroundPrimary,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: 16,
+    gap: spacing.sm,
+    shadowColor: colors.textPrimary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  insightTitle: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  completionSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  completionCount: {
+    color: colors.textPrimary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  completionPercentage: {
+    color: colors.success,
+    fontSize: 27,
+    fontWeight: '700',
+  },
+  insightCaption: {
+    color: colors.mutedText,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  completionTrack: {
+    height: 11,
+    flexDirection: 'row',
+    overflow: 'hidden',
+    backgroundColor: colors.backgroundSecondary,
+    borderRadius: 6,
+  },
+  completedBar: {
+    height: '100%',
+    backgroundColor: '#4A7C59',
+  },
+  activeBar: {
+    height: '100%',
+    backgroundColor: '#7A2033',
+  },
+  verdictPills: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  holyGrailPill: {
+    flex: 1,
+    alignItems: 'center',
+    padding: spacing.sm,
+    backgroundColor: colors.wishlistNeedSurface,
+    borderRadius: 13,
+  },
+  holyGrailCount: {
+    color: '#4A7C59',
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  holyGrailLabel: {
+    color: '#4A7C59',
+    fontSize: 11,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  wontRebuyPill: {
+    flex: 1,
+    alignItems: 'center',
+    padding: spacing.sm,
+    backgroundColor: colors.brandSurface,
+    borderRadius: 13,
+  },
+  wontRebuyCount: {
+    color: colors.brand,
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  wontRebuyLabel: {
+    color: colors.brand,
+    fontSize: 11,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  categoryInsight: {
+    gap: spacing.xs,
+  },
+  categoryInsightHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  categoryInsightName: {
+    flex: 1,
+    color: colors.textPrimary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  categoryInsightCount: {
+    color: colors.mutedText,
+    fontSize: 11,
+  },
+  categoryTrack: {
+    height: 8,
+    overflow: 'hidden',
+    backgroundColor: colors.backgroundSecondary,
+    borderRadius: 4,
+  },
+  averageTime: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  averageTimeValue: {
+    color: colors.brand,
+    fontSize: 22,
     fontWeight: '700',
   },
   selectionBar: {
