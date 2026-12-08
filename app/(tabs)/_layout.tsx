@@ -9,6 +9,10 @@ import {
 } from '../../src/shared/ui/navigation';
 import { colors } from '../../src/shared/ui/theme';
 
+export const unstable_settings = {
+  anchor: 'index',
+};
+
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 function TabIcon({

@@ -27,7 +27,7 @@ export default function SplashScreenComponent() {
         // Hide splash screen after delay
         await hideAsync().catch(() => {});
 
-        router.replace(data.session ? '/(tabs)/wishlist' : '/auth/login');
+        router.replace(data.session ? '/(tabs)' : '/auth/login');
       } catch (cause) {
         if (mounted) {
           await hideAsync().catch(() => {});
