@@ -55,19 +55,6 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
-        name="wishlist"
-        options={{
-          title: 'Wishlist',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              color={String(color)}
-              focused={focused}
-              name="heart-outline"
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="index"
         options={{
           title: 'Project Pan',
@@ -76,6 +63,19 @@ export default function TabLayout() {
               color={String(color)}
               focused={focused}
               name="disc-outline"
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="wishlist"
+        options={{
+          title: 'Wishlist',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
+              color={String(color)}
+              focused={focused}
+              name="heart-outline"
             />
           ),
         }}
