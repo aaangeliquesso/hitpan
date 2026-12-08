@@ -32,6 +32,7 @@ interface AddPanItemModalProps {
   visible: boolean;
   onClose: () => void;
   onSave: (input: NewPanItemInput) => Promise<void>;
+  customCategories?: string[];
   initialItem?: VanityItem;
 }
 
@@ -137,6 +138,7 @@ export function AddPanItemModal({
   visible,
   onClose,
   onSave,
+  customCategories = [],
   initialItem,
 }: AddPanItemModalProps) {
   const insets = useSafeAreaInsets();
@@ -721,6 +723,34 @@ export function AddPanItemModal({
                 ))}
                 <View style={styles.customCategorySection}>
                   <Text style={styles.categoryGroupTitle}>Custom</Text>
+                  {customCategories.length > 0 ? (
+                    <View style={styles.categoryOptions}>
+                      {customCategories.map((option) => {
+                        const selected = category === option;
+                        return (
+                          <Pressable
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: selected }}
+                            key={option}
+                            onPress={() => selectCategory(option)}
+                            style={[
+                              styles.categoryOption,
+                              selected && styles.selectedCategoryOption,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.categoryOptionText,
+                                selected && styles.selectedCategoryOptionText,
+                              ]}
+                            >
+                              {option}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : null}
                   {!customCategoryMode ? (
                     <Pressable
                       accessibilityRole="button"

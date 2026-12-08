@@ -869,6 +869,7 @@ export default function ProjectPanScreen() {
         </View>
       </Modal>
       <AddPanItemModal
+        customCategories={customCategories}
         onClose={() => setAddModalVisible(false)}
         onSave={saveProduct}
         visible={addModalVisible}
