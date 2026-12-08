@@ -50,6 +50,8 @@ interface YearGroup {
   days: DayGroup[];
 }
 
+type WishlistView = 'wishlist' | 'insights';
+
 function getDayGroup(item: WishlistItem) {
   const timestamp = Date.parse(item.created_at);
   if (Number.isFinite(timestamp)) {
@@ -124,6 +126,7 @@ function createYearGroups(items: WishlistItem[]): YearGroup[] {
 export default function WishlistScreen() {
   const insets = useSafeAreaInsets();
   const navbarSafePadding = getNavbarSafePadding(insets.bottom);
+  const [activeView, setActiveView] = useState<WishlistView>('wishlist');
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
   const [draftYear, setDraftYear] = useState<number | null>(null);
@@ -330,6 +333,7 @@ export default function WishlistScreen() {
         onScroll={({ nativeEvent }) => {
           const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
           if (
+            activeView === 'wishlist' &&
             contentOffset.y + layoutMeasurement.height >=
             contentSize.height - 300
           ) {
@@ -344,31 +348,60 @@ export default function WishlistScreen() {
               void refresh();
               void loadMindfulItems();
             }}
-            refreshing={loading}
+            refreshing={activeView === 'wishlist' ? loading : mindfulLoading}
             tintColor={colors.brand}
           />
         }
       >
         <View style={styles.titleRow}>
           <Text style={styles.title}>My Wishlist</Text>
-          <Pressable
-            accessibilityLabel="Filter wishlist by year and month"
-            accessibilityRole="button"
-            onPress={() => {
-              clearSelection();
-              setDraftYear(selectedYear);
-              setDraftMonth(selectedMonth);
-              setYearFilterVisible(true);
-            }}
-            style={styles.filterButton}
-          >
-            <Ionicons
-              color={colors.neutralIcon}
-              name="options-outline"
-              size={20}
-            />
-          </Pressable>
+          {activeView === 'wishlist' ? (
+            <Pressable
+              accessibilityLabel="Filter wishlist by year and month"
+              accessibilityRole="button"
+              onPress={() => {
+                clearSelection();
+                setDraftYear(selectedYear);
+                setDraftMonth(selectedMonth);
+                setYearFilterVisible(true);
+              }}
+              style={styles.filterButton}
+            >
+              <Ionicons
+                color={colors.neutralIcon}
+                name="options-outline"
+                size={20}
+              />
+            </Pressable>
+          ) : null}
         </View>
+        <View style={styles.segmentedControl}>
+          {(['wishlist', 'insights'] as const).map((view) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: activeView === view }}
+              key={view}
+              onPress={() => {
+                if (view === 'insights') clearSelection();
+                setActiveView(view);
+              }}
+              style={[
+                styles.segmentButton,
+                activeView === view && styles.activeSegmentButton,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  activeView === view && styles.activeSegmentText,
+                ]}
+              >
+                {view === 'wishlist' ? 'Wishlist' : 'Insights'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        {activeView === 'insights' ? (
         <View style={styles.mindfulCard}>
           <Pressable
             accessibilityRole="button"
@@ -456,6 +489,9 @@ export default function WishlistScreen() {
             </View>
           ) : null}
         </View>
+        ) : null}
+        {activeView === 'wishlist' ? (
+        <>
         {isSelectionMode ? (
           <View style={styles.selectionBar}>
             <Pressable
@@ -650,8 +686,10 @@ export default function WishlistScreen() {
         {loading && items.length ? (
           <ActivityIndicator color={colors.brand} style={styles.refreshing} />
         ) : null}
+        </>
+        ) : null}
       </ScrollView>
-      {!isSelectionMode ? (
+      {activeView === 'wishlist' && !isSelectionMode ? (
         <Pressable
           accessibilityLabel="Add wishlist item"
           accessibilityRole="button"
@@ -746,7 +784,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.md,
   },
   selectionBar: {
     minHeight: 36,
@@ -805,6 +842,33 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 23,
     fontWeight: '700',
+  },
+  segmentedControl: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    marginBottom: spacing.md,
+    padding: 4,
+    backgroundColor: colors.backgroundSecondary,
+    borderRadius: 22,
+  },
+  segmentButton: {
+    flex: 1,
+    minHeight: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 19,
+  },
+  activeSegmentButton: {
+    backgroundColor: '#7A2033',
+  },
+  segmentText: {
+    color: colors.mutedText,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  activeSegmentText: {
+    color: '#FFFFFF',
   },
   mindfulCard: {
     marginBottom: spacing.md,
