@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { PlatformPressable } from 'expo-router/build/react-navigation/elements/PlatformPressable';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,6 +57,13 @@ export default function TabLayout() {
         tabBarShowLabel: false,
         tabBarActiveTintColor: '#7A2033',
         tabBarInactiveTintColor: colors.textSecondary,
+        tabBarButton: (props) => (
+          <PlatformPressable
+            {...props}
+            android_ripple={{ color: 'transparent' }}
+            pressOpacity={1}
+          />
+        ),
       }}
     >
       <Tabs.Screen
