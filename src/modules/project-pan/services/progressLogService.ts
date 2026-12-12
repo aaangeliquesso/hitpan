@@ -1,9 +1,48 @@
 import { decode } from 'base64-arraybuffer';
 import * as FileSystem from 'expo-file-system/legacy';
 import { supabase } from '../../../lib/supabase';
+import { getAuthenticatedUserId } from '../../../lib/supabaseAuth';
 import type { ProgressLog } from '../../../types';
 
 const PROGRESS_PHOTOS_BUCKET = 'progress-photos';
+const SIGNED_URL_EXPIRATION_SECONDS = 60 * 60;
+
+export async function getSignedProgressPhotoUrl(
+  objectPath: string,
+): Promise<string | null> {
+  let normalizedPath = objectPath;
+
+  if (/^https?:\/\//i.test(objectPath)) {
+    const url = new URL(objectPath);
+    const match = url.pathname.match(
+      /\/storage\/v1\/object\/(?:public|sign)\/progress-photos\/(.+)$/,
+    );
+    if (!match) {
+      throw new Error('The saved progress photo URL is invalid.');
+    }
+    normalizedPath = decodeURIComponent(match[1]);
+  }
+
+  const { data, error } = await supabase.storage
+    .from(PROGRESS_PHOTOS_BUCKET)
+    .createSignedUrl(normalizedPath, SIGNED_URL_EXPIRATION_SECONDS);
+
+  if (error) {
+    if (
+      error.statusCode === '404' ||
+      /object not found|bucket not found/i.test(error.message)
+    ) {
+      console.warn('A progress photo is unavailable; continuing without it.');
+      return null;
+    }
+    throw error;
+  }
+  if (!data.signedUrl) {
+    throw new Error('Unable to create a signed progress photo URL.');
+  }
+
+  return data.signedUrl;
+}
 
 export interface CreateProgressLogInput {
   vanityItemId: string;
@@ -16,7 +55,7 @@ export async function uploadProgressPhoto(
   imageUri: string,
   userId: string,
   vanityItemId: string,
-): Promise<{ path: string; publicUrl: string }> {
+): Promise<{ path: string }> {
   try {
     const base64 = await FileSystem.readAsStringAsync(imageUri, {
       encoding: FileSystem.EncodingType.Base64,
@@ -41,23 +80,7 @@ export async function uploadProgressPhoto(
       throw error;
     }
 
-    const { data } = supabase.storage
-      .from(PROGRESS_PHOTOS_BUCKET)
-      .getPublicUrl(path);
-
-    if (!data.publicUrl) {
-      const { error: removeError } = await supabase.storage
-        .from(PROGRESS_PHOTOS_BUCKET)
-        .remove([path]);
-      if (removeError) {
-        throw new Error(
-          `The uploaded photo URL was unavailable, and cleanup failed: ${removeError.message}`,
-        );
-      }
-      throw new Error('Unable to create a public URL for the uploaded photo.');
-    }
-
-    return { path, publicUrl: data.publicUrl };
+    return { path };
   } catch (error) {
     console.error(
       'Unable to read or upload progress photo:',
@@ -93,7 +116,7 @@ export async function createProgressLog(
     .insert({
       vanity_item_id: input.vanityItemId,
       user_id: user.id,
-      photo_url: uploadedPhoto.publicUrl,
+      photo_url: uploadedPhoto.path,
       progress_percentage: input.progressPercentage,
       notes: input.notes?.trim() || null,
       logged_at: new Date().toISOString(),
@@ -123,9 +146,13 @@ export async function createProgressLog(
 export async function getProgressLogs(
   vanityItemId?: string,
 ): Promise<ProgressLog[]> {
+  const userId = await getAuthenticatedUserId(
+    'Sign in to view progress logs.',
+  );
   let query = supabase
     .from('progress_logs')
     .select('*')
+    .eq('user_id', userId)
     .order('logged_at', { ascending: false });
 
   if (vanityItemId) {
@@ -138,7 +165,14 @@ export async function getProgressLogs(
     throw error;
   }
 
-  return data;
+  return Promise.all(
+    data.map(async (log) => ({
+      ...log,
+      photo_url: log.photo_url
+        ? await getSignedProgressPhotoUrl(log.photo_url)
+        : null,
+    })),
+  );
 }
 
 export async function updateProgressLogPercentage(
@@ -154,11 +188,15 @@ export async function updateProgressLogPercentage(
     throw new Error('Progress must be a whole number between 0 and 100.');
   }
 
+  const userId = await getAuthenticatedUserId(
+    'Sign in before updating a progress log.',
+  );
   const { data, error } = await supabase
     .from('progress_logs')
     .update({ progress_percentage: progressPercentage })
     .eq('id', progressLogId)
     .eq('vanity_item_id', vanityItemId)
+    .eq('user_id', userId)
     .select('id')
     .maybeSingle<{ id: string }>();
 

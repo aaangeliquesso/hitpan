@@ -6,6 +6,16 @@
 .env.production.local
 .env.*
 
+# Private keys and platform credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+
 # Dependencies
 node_modules/
 npm-debug.log*

@@ -24,7 +24,7 @@ if (/^\/rest\/v1\/?$/.test(projectUrl.pathname)) {
 }
 
 if (
-  !['https:', 'http:'].includes(projectUrl.protocol) ||
+  projectUrl.protocol !== 'https:' ||
   projectUrl.pathname !== '/' ||
   projectUrl.search ||
   projectUrl.hash ||

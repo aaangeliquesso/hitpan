@@ -133,8 +133,15 @@ hitpan/
    Replace the placeholder values with your Supabase project configuration.
    Do not commit `.env` files or real credentials to the repository.
 
-4. Configure Supabase authentication, database tables, storage, and access policies required by the app.
-   In particular, configure the `progress-photos` storage bucket and the `delete_user_account` database RPC used by the profile screen.
+4. Apply the SQL migration in `supabase/migrations` to your Supabase project:
+
+   ```bash
+   npx supabase db push
+   ```
+
+   The migration enables RLS for every application table, creates owner-only
+   policies, makes `progress-photos` private, and secures account deletion.
+   Never use the Supabase service-role key in the Expo app.
 
 ## Run the App
 

@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase';
+import { getAuthenticatedUserId } from '../../../lib/supabaseAuth';
 import type { WishlistItem } from '../../../types';
 
 export interface CreateWishlistItemInput {
@@ -57,9 +58,13 @@ export async function getWishlistPage(
   year: number | null,
   month: number | null,
 ): Promise<WishlistItem[]> {
+  const userId = await getAuthenticatedUserId(
+    'Sign in to view your wishlist.',
+  );
   let query = supabase
     .from('wishlist_items')
-    .select('*');
+    .select('*')
+    .eq('user_id', userId);
 
   if (year !== null) {
     const start = new Date(Date.UTC(year, month ?? 0, 1)).toISOString();
@@ -109,6 +114,9 @@ export async function getWishlistItemsForAllYears(): Promise<WishlistItem[]> {
 export async function getWishlistMonthsWithItems(
   year: number,
 ): Promise<number[]> {
+  const userId = await getAuthenticatedUserId(
+    'Sign in to view your wishlist.',
+  );
   const monthResults = await Promise.all(
     Array.from({ length: 12 }, async (_, month) => {
       const start = new Date(Date.UTC(year, month, 1)).toISOString();
@@ -116,6 +124,7 @@ export async function getWishlistMonthsWithItems(
       const { count, error } = await supabase
         .from('wishlist_items')
         .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
         .gte('created_at', start)
         .lt('created_at', end);
 
@@ -144,10 +153,14 @@ export async function updateWishlistItem(
   id: string,
   update: Partial<Pick<WishlistItem, 'is_bought' | 'is_need'>>,
 ): Promise<void> {
+  const userId = await getAuthenticatedUserId(
+    'Sign in before updating a wishlist item.',
+  );
   const { error } = await supabase
     .from('wishlist_items')
     .update(update)
-    .eq('id', id);
+    .eq('id', id)
+    .eq('user_id', userId);
 
   if (error) {
     throw error;
@@ -159,10 +172,14 @@ export async function deleteWishlistItems(ids: string[]): Promise<void> {
     throw new Error('Select at least one wishlist item to delete.');
   }
 
+  const userId = await getAuthenticatedUserId(
+    'Sign in before deleting wishlist items.',
+  );
   const { data, error } = await supabase
     .from('wishlist_items')
     .delete()
     .in('id', ids)
+    .eq('user_id', userId)
     .select('id');
 
   if (error) {

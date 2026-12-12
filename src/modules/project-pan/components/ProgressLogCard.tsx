@@ -11,7 +11,17 @@ interface ProgressLogCardProps {
 export function ProgressLogCard({ log, onEdit }: ProgressLogCardProps) {
   return (
     <View style={styles.card}>
-      <Image source={{ uri: log.photo_url }} style={styles.photo} />
+      {log.photo_url ? (
+        <Image source={{ uri: log.photo_url }} style={styles.photo} />
+      ) : (
+        <View style={[styles.photo, styles.photoPlaceholder]}>
+          <Ionicons
+            color={colors.textSecondary}
+            name="image-outline"
+            size={24}
+          />
+        </View>
+      )}
       <View style={styles.details}>
         <Text style={styles.date}>
           {new Date(log.logged_at).toLocaleString(undefined, {
@@ -63,6 +73,10 @@ const styles = StyleSheet.create({
     height: 88,
     backgroundColor: colors.border,
     borderRadius: 10,
+  },
+  photoPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   details: {
     flex: 1,

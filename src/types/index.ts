@@ -25,7 +25,7 @@ export interface ProgressLog {
   id: string;
   vanity_item_id: string;
   user_id: string;
-  photo_url: string;
+  photo_url: string | null;
   progress_percentage: number;
   notes?: string;
   logged_at: string;

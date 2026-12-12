@@ -35,7 +35,7 @@ function getDisplayName(user: User): string | null {
     : null;
 }
 
-async function getFinishedPanItemCount(): Promise<number> {
+async function getFinishedPanItemCount(userId: string): Promise<number> {
   let finishedCount = 0;
   let offset = 0;
 
@@ -43,6 +43,7 @@ async function getFinishedPanItemCount(): Promise<number> {
     const { data, error } = await supabase
       .from('vanity_items')
       .select('*, progress_logs(photo_url, logged_at, progress_percentage)')
+      .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .order('id', { ascending: true })
       .order('logged_at', {
@@ -69,10 +70,12 @@ async function getFinishedPanItemCount(): Promise<number> {
 async function getLatestTimestamp(
   table: 'vanity_items' | 'progress_logs' | 'wishlist_items',
   column: 'updated_at' | 'logged_at' | 'created_at',
+  userId: string,
 ): Promise<string | null> {
   const { data, error } = await supabase
     .from(table)
     .select(column)
+    .eq('user_id', userId)
     .order(column, { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -106,12 +109,18 @@ export async function getProfileSummary(): Promise<ProfileSummaryData> {
     latestProgressLog,
     latestWishlistItem,
   ] = await Promise.all([
-    supabase.from('vanity_items').select('id', { count: 'exact', head: true }),
-    supabase.from('wishlist_items').select('id', { count: 'exact', head: true }),
-    getFinishedPanItemCount(),
-    getLatestTimestamp('vanity_items', 'updated_at'),
-    getLatestTimestamp('progress_logs', 'logged_at'),
-    getLatestTimestamp('wishlist_items', 'created_at'),
+    supabase
+      .from('vanity_items')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id),
+    supabase
+      .from('wishlist_items')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id),
+    getFinishedPanItemCount(user.id),
+    getLatestTimestamp('vanity_items', 'updated_at', user.id),
+    getLatestTimestamp('progress_logs', 'logged_at', user.id),
+    getLatestTimestamp('wishlist_items', 'created_at', user.id),
   ]);
 
   for (const result of [productsResult, wishlistResult]) {

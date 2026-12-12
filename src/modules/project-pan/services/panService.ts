@@ -1,5 +1,7 @@
 import { supabase } from '../../../lib/supabase';
+import { getAuthenticatedUserId } from '../../../lib/supabaseAuth';
 import type { VanityItem } from '../../../types';
+import { getSignedProgressPhotoUrl } from './progressLogService';
 
 export interface NewPanItemInput {
   name: string;
@@ -15,9 +17,11 @@ export interface NewPanItemInput {
 }
 
 export async function getPanItems(): Promise<VanityItem[]> {
+  const userId = await getAuthenticatedUserId('Sign in to view your products.');
   const { data, error } = await supabase
     .from('vanity_items')
     .select('*, progress_logs(photo_url, logged_at, progress_percentage)')
+    .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .order('logged_at', {
       ascending: false,
@@ -30,7 +34,21 @@ export async function getPanItems(): Promise<VanityItem[]> {
     throw error;
   }
 
-  return data;
+  return Promise.all(
+    data.map(async (item) => ({
+      ...item,
+      progress_logs: item.progress_logs
+        ? await Promise.all(
+            item.progress_logs.map(async (log) => ({
+              ...log,
+              photo_url: log.photo_url
+                ? await getSignedProgressPhotoUrl(log.photo_url)
+                : null,
+            })),
+          )
+        : undefined,
+    })),
+  );
 }
 
 export async function createPanItem(
@@ -79,6 +97,9 @@ export async function updatePanItem(
   id: string,
   input: NewPanItemInput,
 ): Promise<VanityItem> {
+  const userId = await getAuthenticatedUserId(
+    'Sign in before updating a product.',
+  );
   const { data, error } = await supabase
     .from('vanity_items')
     .update({
@@ -96,6 +117,7 @@ export async function updatePanItem(
         (input.current_progress === 100 ? 'finished' : 'active'),
     })
     .eq('id', id)
+    .eq('user_id', userId)
     .select('*')
     .maybeSingle<VanityItem>();
 
@@ -110,10 +132,12 @@ export async function updatePanItem(
 }
 
 export async function getPanItemById(id: string): Promise<VanityItem> {
+  const userId = await getAuthenticatedUserId('Sign in to view this product.');
   const { data, error } = await supabase
     .from('vanity_items')
     .select('*')
     .eq('id', id)
+    .eq('user_id', userId)
     .maybeSingle<VanityItem>();
 
   if (error) {
@@ -127,10 +151,14 @@ export async function getPanItemById(id: string): Promise<VanityItem> {
 }
 
 export async function deletePanItem(id: string): Promise<void> {
+  const userId = await getAuthenticatedUserId(
+    'Sign in before deleting a product.',
+  );
   const { data, error } = await supabase
     .from('vanity_items')
     .delete()
     .eq('id', id)
+    .eq('user_id', userId)
     .select('id')
     .maybeSingle<{ id: string }>();
 
@@ -147,10 +175,14 @@ export async function deletePanItems(ids: string[]): Promise<void> {
     throw new Error('Select at least one product to delete.');
   }
 
+  const userId = await getAuthenticatedUserId(
+    'Sign in before deleting products.',
+  );
   const { data, error } = await supabase
     .from('vanity_items')
     .delete()
     .in('id', ids)
+    .eq('user_id', userId)
     .select('id');
 
   if (error) {
@@ -165,10 +197,14 @@ export async function updatePanItemRating(
   id: string,
   rating: number,
 ): Promise<void> {
+  const userId = await getAuthenticatedUserId(
+    'Sign in before updating a product rating.',
+  );
   const { error } = await supabase
     .from('vanity_items')
     .update({ rating })
-    .eq('id', id);
+    .eq('id', id)
+    .eq('user_id', userId);
 
   if (error) {
     throw error;
