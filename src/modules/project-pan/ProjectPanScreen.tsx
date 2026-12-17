@@ -360,11 +360,10 @@ export default function ProjectPanScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.brandHeader}>
-        <BrandWordmark width={116} />
+        <BrandWordmark align="left" width={116} />
       </View>
       <View style={styles.screenHeading}>
         <View style={styles.titleRow}>
-          <Text style={styles.title}>My Project Pan</Text>
           {activeView === 'products' ? (
             <Pressable
               accessibilityLabel="Filter products by category"
@@ -905,9 +904,10 @@ const styles = StyleSheet.create({
     paddingBottom: 150,
   },
   brandHeader: {
-    alignItems: 'center',
-    marginTop: spacing.md,
-    marginBottom: spacing.md,
+    alignItems: 'flex-start',
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
   },
   screenHeading: {
     paddingHorizontal: spacing.md,
@@ -915,17 +915,13 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  title: {
-    color: colors.text,
-    fontSize: 23,
-    fontWeight: '700',
+    justifyContent: 'flex-end',
+    minHeight: 36,
   },
   segmentedControl: {
     flexDirection: 'row',
     gap: spacing.sm,
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
     marginBottom: spacing.md,
     padding: 4,
     backgroundColor: colors.backgroundSecondary,

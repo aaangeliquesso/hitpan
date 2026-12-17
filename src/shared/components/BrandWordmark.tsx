@@ -3,6 +3,7 @@ import { Image, StyleSheet, View } from 'react-native';
 interface BrandWordmarkProps {
   color?: 'burgundy' | 'white';
   width?: number;
+  align?: 'left' | 'center';
 }
 
 const logos = {
@@ -13,9 +14,16 @@ const logos = {
 export function BrandWordmark({
   color = 'burgundy',
   width = 112,
+  align = 'center',
 }: BrandWordmarkProps) {
   return (
-    <View style={[styles.container, { width, height: width * 0.28 }]}>
+    <View
+      style={[
+        styles.container,
+        align === 'left' ? styles.left : styles.center,
+        { width, height: width * 0.28 },
+      ]}
+    >
       <Image
         accessibilityLabel="hitpan"
         resizeMode="contain"
@@ -28,6 +36,11 @@ export function BrandWordmark({
 
 const styles = StyleSheet.create({
   container: {
+  },
+  left: {
+    alignSelf: 'flex-start',
+  },
+  center: {
     alignSelf: 'center',
   },
   image: {

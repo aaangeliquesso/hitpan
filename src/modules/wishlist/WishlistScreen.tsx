@@ -326,7 +326,7 @@ export default function WishlistScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.brandHeader}>
-        <BrandWordmark width={116} />
+        <BrandWordmark align="left" width={116} />
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
@@ -354,7 +354,6 @@ export default function WishlistScreen() {
         }
       >
         <View style={styles.titleRow}>
-          <Text style={styles.title}>My Wishlist</Text>
           {activeView === 'wishlist' ? (
             <Pressable
               accessibilityLabel="Filter wishlist by year and month"
@@ -776,14 +775,16 @@ const styles = StyleSheet.create({
     paddingBottom: 150,
   },
   brandHeader: {
-    alignItems: 'center',
-    marginTop: spacing.md,
-    marginBottom: spacing.md,
+    alignItems: 'flex-start',
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
+    minHeight: 36,
   },
   selectionBar: {
     minHeight: 36,
@@ -838,15 +839,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  title: {
-    color: colors.text,
-    fontSize: 23,
-    fontWeight: '700',
-  },
   segmentedControl: {
     flexDirection: 'row',
     gap: spacing.sm,
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
     marginBottom: spacing.md,
     padding: 4,
     backgroundColor: colors.backgroundSecondary,

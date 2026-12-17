@@ -17,7 +17,6 @@ import {
 import { supabase } from '../../lib/supabase';
 import { BrandWordmark } from '../../shared/components/BrandWordmark';
 import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
-import { Header } from '../../shared/components/Header';
 import {
   getNavbarSafePadding,
   NAVBAR_HEIGHT,
@@ -159,7 +158,7 @@ export default function ProfileScreen() {
     <>
       <SafeAreaView edges={['top']} style={styles.screen}>
         <View style={styles.brandHeader}>
-          <BrandWordmark width={116} />
+          <BrandWordmark align="left" width={116} />
         </View>
         <ScrollView
           contentContainerStyle={[
@@ -179,7 +178,6 @@ export default function ProfileScreen() {
           showsVerticalScrollIndicator={false}
           style={styles.scrollView}
         >
-          <Header title="My Profile" />
           {loading && !profile ? (
             <View style={styles.status}>
               <ActivityIndicator color={colors.brand} />
@@ -316,9 +314,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   brandHeader: {
-    alignItems: 'center',
-    marginTop: spacing.md,
-    marginBottom: spacing.md,
+    alignItems: 'flex-start',
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
   },
   error: {
     color: colors.error,
