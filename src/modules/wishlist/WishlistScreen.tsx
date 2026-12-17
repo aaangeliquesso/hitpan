@@ -467,15 +467,11 @@ export default function WishlistScreen() {
         ) : yearGroups.length ? (
           yearGroups.map((yearGroup) => {
             const isYearOpen = yearGroup.year === expandedYear;
-            const yearItemCount = yearGroup.days.reduce(
-              (count, day) => count + day.items.length,
-              0,
-            );
 
             return (
               <View key={yearGroup.year} style={styles.yearSection}>
                 <Pressable
-                  accessibilityLabel={`${yearGroup.year}, ${yearItemCount} ${yearItemCount === 1 ? 'item' : 'items'}`}
+                  accessibilityLabel={`${yearGroup.year}`}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: isYearOpen }}
                   onPress={() =>
@@ -488,10 +484,6 @@ export default function WishlistScreen() {
                 >
                   <View style={styles.yearHeaderText}>
                     <Text style={styles.yearLabel}>{yearGroup.year}</Text>
-                    <Text style={styles.yearCount}>
-                      {yearItemCount}{' '}
-                      {yearItemCount === 1 ? 'item' : 'items'}
-                    </Text>
                   </View>
                   <Ionicons
                     color={colors.mutedText}
@@ -506,12 +498,6 @@ export default function WishlistScreen() {
                           <View key={group.key} style={styles.dayCard}>
                             <View style={styles.dayHeader}>
                               <Text style={styles.dayLabel}>{group.label}</Text>
-                              <View style={styles.itemCountBadge}>
-                                <Text style={styles.itemCountText}>
-                                  {group.items.length}{' '}
-                                  {group.items.length === 1 ? 'item' : 'items'}
-                                </Text>
-                              </View>
                             </View>
                             <View style={styles.dayItems}>
                               {group.items.map((item, index) => (
@@ -874,11 +860,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
-  yearCount: {
-    color: colors.mutedText,
-    fontSize: 12,
-    fontWeight: '500',
-  },
   noItems: {
     paddingVertical: spacing.md,
     color: colors.mutedText,
@@ -968,17 +949,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontSize: 14,
     fontWeight: '700',
-  },
-  itemCountBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    backgroundColor: '#F2F2F7',
-    borderRadius: 12,
-  },
-  itemCountText: {
-    color: colors.mutedText,
-    fontSize: 11,
-    fontWeight: '600',
   },
   dayItems: {
     paddingHorizontal: spacing.md,
