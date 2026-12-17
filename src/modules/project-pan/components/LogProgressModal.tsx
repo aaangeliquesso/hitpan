@@ -57,6 +57,7 @@ export function LogProgressModal({
   });
   const [notes, setNotes] = useState('');
   const [imageUri, setImageUri] = useState<string | null>(null);
+  const [imageLoading, setImageLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancelConfirmationVisible, setCancelConfirmationVisible] =
@@ -91,6 +92,7 @@ export function LogProgressModal({
       });
       setNotes('');
       setImageUri(null);
+      setImageLoading(false);
       setError(null);
       setCancelConfirmationVisible(false);
       setFinishConfirmationVisible(false);
@@ -142,6 +144,7 @@ export function LogProgressModal({
       });
 
       if (!result.canceled && result.assets[0]?.uri) {
+        setImageLoading(true);
         setImageUri(result.assets[0].uri);
         setError(null);
       }
@@ -171,6 +174,7 @@ export function LogProgressModal({
       });
 
       if (!result.canceled && result.assets[0]?.uri) {
+        setImageLoading(true);
         setImageUri(result.assets[0].uri);
         setError(null);
       }
@@ -287,11 +291,22 @@ export function LogProgressModal({
                 <Text style={styles.label}>Progress photo</Text>
                 {imageUri ? (
                   <View style={styles.photoPreviewCard}>
-                    <Image
-                      accessibilityLabel="Progress photo preview"
-                      source={{ uri: imageUri }}
-                      style={styles.preview}
-                    />
+                    <View style={styles.previewContainer}>
+                      <Image
+                        accessibilityLabel="Progress photo preview"
+                        onError={() => setImageLoading(false)}
+                        onLoad={() => setImageLoading(false)}
+                        onLoadStart={() => setImageLoading(true)}
+                        source={{ uri: imageUri }}
+                        style={styles.preview}
+                      />
+                      {imageLoading ? (
+                        <View style={styles.previewLoading}>
+                          <ActivityIndicator color={colors.brand} size="small" />
+                          <Text style={styles.previewLoadingText}>Loading photo...</Text>
+                        </View>
+                      ) : null}
+                    </View>
                     <View style={styles.previewActions}>
                       <Text style={styles.photoHint}>Progress photo preview</Text>
                       <Pressable
@@ -323,7 +338,10 @@ export function LogProgressModal({
                       <Pressable
                         accessibilityRole="button"
                         disabled={saving}
-                        onPress={() => setImageUri(null)}
+                        onPress={() => {
+                          setImageUri(null);
+                          setImageLoading(false);
+                        }}
                         style={[styles.previewActionButton, styles.removeActionButton]}
                       >
                         <Ionicons
@@ -547,11 +565,32 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: colors.warmWhite,
   },
-  preview: {
+  previewContainer: {
     width: 84,
     height: 96,
     borderRadius: 10,
+    overflow: 'hidden',
     backgroundColor: colors.border,
+  },
+  preview: {
+    width: '100%',
+    height: '100%',
+  },
+  previewLoading: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+  },
+  previewLoadingText: {
+    color: colors.mutedText,
+    fontSize: 9,
+    fontWeight: '600',
   },
   previewActions: {
     flex: 1,
