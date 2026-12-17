@@ -260,10 +260,18 @@ export default function WrappedScreen() {
     periodWishlist.length > 0 ||
     trackedPan.length > 0 ||
     finishedPan.length > 0;
-  const panTrackedThisPeriod = new Map(
-    [...trackedPan, ...finishedPan].map((item) => [item.id, item]),
-  );
-  const totalTracked = periodWishlist.length + panTrackedThisPeriod.size;
+  const progressLoggedPanCount = new Set(
+    panItems
+      .filter(
+        (item) =>
+          item.status !== 'decluttered' &&
+          item.progress_logs?.some((log) =>
+            inPeriod(log.logged_at, mode, year, month),
+          ),
+      )
+      .map((item) => item.id),
+  ).size;
+  const totalTracked = progressLoggedPanCount;
 
   const bought = periodWishlist.filter((item) => item.is_bought).length;
   const unbought = periodWishlist.length - bought;
@@ -463,12 +471,6 @@ export default function WrappedScreen() {
             </View>
           ) : (
             <>
-              <View style={[styles.card, styles.introCard]}>
-                <Text style={styles.eyebrow}>{periodLabel} HITPAN WRAPPED</Text>
-                <Text style={styles.heroTitle}>{totalTracked}</Text>
-                <Text style={styles.heroCaption}>items tracked this period</Text>
-              </View>
-
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>Mindful Wishlist</Text>
                 <Text style={styles.bigStat}>{periodWishlist.length} logged</Text>
@@ -493,6 +495,10 @@ export default function WrappedScreen() {
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>Project Pan</Text>
                 <View style={styles.panSummaryRow}>
+                  <View style={styles.panMetric}>
+                    <Text style={styles.bigStat}>{totalTracked}</Text>
+                    <Text style={styles.detail}>products with progress logged</Text>
+                  </View>
                   <View style={styles.panMetric}>
                     <Text style={styles.bigStat}>{finishedPan.length}</Text>
                     <Text style={styles.detail}>finished</Text>
