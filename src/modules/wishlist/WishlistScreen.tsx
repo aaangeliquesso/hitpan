@@ -50,7 +50,7 @@ interface YearGroup {
   days: DayGroup[];
 }
 
-type WishlistView = 'wishlist' | 'insights';
+const activeView = 'wishlist';
 
 function getDayGroup(item: WishlistItem) {
   const timestamp = Date.parse(item.created_at);
@@ -126,7 +126,6 @@ function createYearGroups(items: WishlistItem[]): YearGroup[] {
 export default function WishlistScreen() {
   const insets = useSafeAreaInsets();
   const navbarSafePadding = getNavbarSafePadding(insets.bottom);
-  const [activeView, setActiveView] = useState<WishlistView>('wishlist');
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
   const [draftYear, setDraftYear] = useState<number | null>(null);
@@ -354,141 +353,24 @@ export default function WishlistScreen() {
         }
       >
         <View style={styles.titleRow}>
-          {activeView === 'wishlist' ? (
-            <Pressable
-              accessibilityLabel="Filter wishlist by year and month"
-              accessibilityRole="button"
-              onPress={() => {
-                clearSelection();
-                setDraftYear(selectedYear);
-                setDraftMonth(selectedMonth);
-                setYearFilterVisible(true);
-              }}
-              style={styles.filterButton}
-            >
-              <Ionicons
-                color={colors.neutralIcon}
-                name="options-outline"
-                size={20}
-              />
-            </Pressable>
-          ) : null}
-        </View>
-        <View style={styles.segmentedControl}>
-          {(['wishlist', 'insights'] as const).map((view) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: activeView === view }}
-              key={view}
-              onPress={() => {
-                if (view === 'insights') clearSelection();
-                setActiveView(view);
-              }}
-              style={[
-                styles.segmentButton,
-                activeView === view && styles.activeSegmentButton,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  activeView === view && styles.activeSegmentText,
-                ]}
-              >
-                {view === 'wishlist' ? 'Wishlist' : 'Insights'}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        {activeView === 'insights' ? (
-        <View style={styles.mindfulCard}>
           <Pressable
+            accessibilityLabel="Filter wishlist by year and month"
             accessibilityRole="button"
-            accessibilityState={{ expanded: mindfulExpanded }}
-            onPress={() => setMindfulExpanded((expanded) => !expanded)}
-            style={styles.mindfulHeader}
+            onPress={() => {
+              clearSelection();
+              setDraftYear(selectedYear);
+              setDraftMonth(selectedMonth);
+              setYearFilterVisible(true);
+            }}
+            style={styles.filterButton}
           >
-            <View style={styles.mindfulHeading}>
-              <Text style={styles.mindfulTitle}>
-                2026 Mindful Spending Overview
-              </Text>
-              <Text style={styles.mindfulSubtitle}>
-                {mindfulSummary.total}{' '}
-                {mindfulSummary.total === 1 ? 'wishlist item' : 'wishlist items'}
-              </Text>
-            </View>
             <Ionicons
-              color={colors.mutedText}
-              name={mindfulExpanded ? 'chevron-up' : 'chevron-down'}
-              size={18}
+              color={colors.neutralIcon}
+              name="options-outline"
+              size={20}
             />
           </Pressable>
-          {mindfulExpanded ? (
-            <View style={styles.mindfulDetails}>
-              {mindfulLoading ? (
-                <ActivityIndicator color={colors.brand} />
-              ) : mindfulError ? (
-                <Text accessibilityRole="alert" style={styles.error}>
-                  {mindfulError.message}
-                </Text>
-              ) : (
-                <>
-                  <Text style={styles.mindfulSectionTitle}>
-                    Mindful Spending Ratio
-                  </Text>
-                  <View style={styles.mindfulRatioLabels}>
-                    <Text style={styles.mindfulUnboughtText}>
-                      Unbought {mindfulSummary.unboughtPercentage}% ·{' '}
-                      {mindfulSummary.unbought}
-                    </Text>
-                    <Text style={styles.mindfulBoughtText}>
-                      Bought {mindfulSummary.boughtPercentage}% ·{' '}
-                      {mindfulSummary.bought}
-                    </Text>
-                  </View>
-                  <View
-                    accessibilityLabel={`${mindfulSummary.unboughtPercentage}% unbought, ${mindfulSummary.boughtPercentage}% bought`}
-                    accessibilityRole="progressbar"
-                    style={styles.mindfulRatioTrack}
-                  >
-                    {mindfulSummary.total > 0 ? (
-                      <>
-                        <View
-                          style={[
-                            styles.mindfulUnboughtBar,
-                            { width: `${mindfulSummary.unboughtPercentage}%` },
-                          ]}
-                        />
-                        <View
-                          style={[
-                            styles.mindfulBoughtBar,
-                            { width: `${mindfulSummary.boughtPercentage}%` },
-                          ]}
-                        />
-                      </>
-                    ) : null}
-                  </View>
-                  <Text style={styles.mindfulSectionTitle}>
-                    Need vs. Want Split
-                  </Text>
-                  <View style={styles.mindfulSplit}>
-                    <View style={styles.needPill}>
-                      <Text style={styles.needPillText}>
-                        Need · {mindfulSummary.needs}
-                      </Text>
-                    </View>
-                    <View style={styles.wantPill}>
-                      <Text style={styles.wantPillText}>
-                        Want · {mindfulSummary.wants}
-                      </Text>
-                    </View>
-                  </View>
-                </>
-              )}
-            </View>
-          ) : null}
         </View>
-        ) : null}
         {activeView === 'wishlist' ? (
         <>
         {isSelectionMode ? (

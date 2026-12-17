@@ -36,7 +36,7 @@ import {
 import type { VanityItem } from '../../types';
 
 type StatusFilter = 'all' | 'in_progress' | 'finished';
-type ProjectPanView = 'products' | 'insights';
+const activeView = 'products';
 
 const INSIGHTS_YEAR = 2026;
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
@@ -108,7 +108,6 @@ export default function ProjectPanScreen() {
   const navbarSafePadding = getNavbarSafePadding(insets.bottom);
   const { items, loading, error, refresh, addItem, removeItems } = usePanItems();
   const hasFocusedProjectPan = useRef(false);
-  const [activeView, setActiveView] = useState<ProjectPanView>('products');
   const [selectedFilters, setSelectedFilters] = useState<FilterState>(() => ({
     categories: new Set(),
     status: 'all',
@@ -364,49 +363,21 @@ export default function ProjectPanScreen() {
       </View>
       <View style={styles.screenHeading}>
         <View style={styles.titleRow}>
-          {activeView === 'products' ? (
-            <Pressable
-              accessibilityLabel="Filter products by category"
-              accessibilityRole="button"
-              onPress={() => {
-                clearSelection();
-                openCategoryFilter();
-              }}
-              style={styles.filterButton}
-            >
-              <Ionicons
-                color={colors.neutralIcon}
-                name="options-outline"
-                size={20}
-              />
-            </Pressable>
-          ) : null}
-        </View>
-        <View style={styles.segmentedControl}>
-          {(['products', 'insights'] as const).map((view) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: activeView === view }}
-              key={view}
-              onPress={() => {
-                if (view === 'insights') clearSelection();
-                setActiveView(view);
-              }}
-              style={[
-                styles.segmentButton,
-                activeView === view && styles.activeSegmentButton,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  activeView === view && styles.activeSegmentText,
-                ]}
-              >
-                {view === 'products' ? 'Products' : 'Insights'}
-              </Text>
-            </Pressable>
-          ))}
+          <Pressable
+            accessibilityLabel="Filter products by category"
+            accessibilityRole="button"
+            onPress={() => {
+              clearSelection();
+              openCategoryFilter();
+            }}
+            style={styles.filterButton}
+          >
+            <Ionicons
+              color={colors.neutralIcon}
+              name="options-outline"
+              size={20}
+            />
+          </Pressable>
         </View>
       </View>
       {activeView === 'products' ? (
