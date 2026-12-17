@@ -11,6 +11,7 @@ const PROFILE_QUERY_PAGE_SIZE = 500;
 export interface ProfileSummaryData {
   email: string | null;
   displayName: string | null;
+  bio: string | null;
   memberSince: string | null;
   productsTracked: number;
   finishedProducts: number;
@@ -33,6 +34,30 @@ function getDisplayName(user: User): string | null {
   return typeof displayName === 'string' && displayName.trim()
     ? displayName.trim()
     : null;
+}
+
+function getBio(user: User): string | null {
+  const bio = user.user_metadata?.bio;
+  return typeof bio === 'string' && bio.trim() ? bio.trim() : null;
+}
+
+export async function updateProfile({
+  displayName,
+  bio,
+}: {
+  displayName: string;
+  bio: string | null;
+}): Promise<void> {
+  const { error } = await supabase.auth.updateUser({
+    data: {
+      display_name: displayName,
+      bio: bio ?? '',
+    },
+  });
+
+  if (error) {
+    throw error;
+  }
 }
 
 async function getFinishedPanItemCount(userId: string): Promise<number> {
@@ -148,6 +173,7 @@ export async function getProfileSummary(): Promise<ProfileSummaryData> {
   return {
     email: user.email ?? null,
     displayName: getDisplayName(user),
+    bio: getBio(user),
     memberSince: user.created_at ?? null,
     productsTracked: productsResult.count,
     finishedProducts,

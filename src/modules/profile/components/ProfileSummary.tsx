@@ -1,405 +1,400 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
+import * as SecureStore from 'expo-secure-store';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Modal,
   Pressable,
   StyleSheet,
+  Switch,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { colors, spacing } from '../../../shared/ui/theme';
 import type { ProfileSummaryData } from '../services/profileService';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
+import { updateProfile } from '../services/profileService';
 
 interface ProfileSummaryProps {
   profile: ProfileSummaryData | null;
   onLogout: () => void;
   onDeleteAccount: () => void;
+  onChangePassword: () => void;
+  onProfileUpdated: () => void;
   signingOut: boolean;
   deletingAccount: boolean;
 }
 
-function formatMemberSince(value: string | null): string {
-  if (!value) {
-    return 'Not available';
-  }
+type ReminderKey =
+  | 'projectPanReminder'
+  | 'wishlistReminder'
+  | 'wrappedReminder';
 
+const NOTIFICATION_PREFERENCES_KEY = 'hitpan_notification_preferences';
+
+function formatJoinedSince(value: string | null): string {
+  if (!value) return 'Joined since';
   const date = new Date(value);
   return Number.isNaN(date.getTime())
-    ? 'Not available'
-    : date.toLocaleDateString(undefined, {
+    ? 'Joined since'
+    : `Joined since ${date.toLocaleDateString(undefined, {
         month: 'long',
         year: 'numeric',
-        day: 'numeric',
-      });
-}
-
-function formatRecentActivity(value: string | null): string {
-  if (!value) {
-    return 'No activity yet';
-  }
-
-  const timestamp = Date.parse(value);
-  if (Number.isNaN(timestamp)) {
-    return 'Not available';
-  }
-
-  const elapsedDays = Math.floor(
-    (Date.now() - timestamp) / (1000 * 60 * 60 * 24),
-  );
-  if (elapsedDays < 1) {
-    return 'Today';
-  }
-  if (elapsedDays === 1) {
-    return 'Yesterday';
-  }
-  if (elapsedDays < 7) {
-    return `${elapsedDays} days ago`;
-  }
-
-  return new Date(timestamp).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-function Metric({
-  icon,
-  label,
-  value,
-  positive = false,
-}: {
-  icon: IconName;
-  label: string;
-  value: string | number;
-  positive?: boolean;
-}) {
-  return (
-    <View style={styles.metric}>
-      <View style={styles.metricTop}>
-        <View
-          style={[
-            styles.metricIcon,
-            positive && styles.positiveMetricIcon,
-          ]}
-        >
-          <Ionicons
-            color={positive ? colors.progressComplete : colors.brand}
-            name={icon}
-            size={17}
-          />
-        </View>
-        <Text style={[styles.metricValue, positive && styles.positiveValue]}>
-          {value}
-        </Text>
-      </View>
-      <Text style={styles.metricLabel}>{label}</Text>
-    </View>
-  );
+      })}`;
 }
 
 export function ProfileSummary({
   profile,
   onLogout,
   onDeleteAccount,
+  onChangePassword,
+  onProfileUpdated,
   signingOut,
   deletingAccount,
 }: ProfileSummaryProps) {
-  const actionInProgress = signingOut || deletingAccount;
+  const [reminders, setReminders] = useState<Record<ReminderKey, boolean>>({
+    projectPanReminder: false,
+    wishlistReminder: false,
+    wrappedReminder: false,
+  });
+  const [editVisible, setEditVisible] = useState(false);
+  const [displayNameDraft, setDisplayNameDraft] = useState('');
+  const [bioDraft, setBioDraft] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
 
-  if (!profile) {
-    return null;
-  }
+  useEffect(() => {
+    void SecureStore.getItemAsync(NOTIFICATION_PREFERENCES_KEY).then((value) => {
+      if (!value) return;
+      try {
+        const parsed = JSON.parse(value) as Partial<Record<ReminderKey, boolean>>;
+        setReminders((current) => ({
+          projectPanReminder:
+            parsed.projectPanReminder ?? current.projectPanReminder,
+          wishlistReminder: parsed.wishlistReminder ?? current.wishlistReminder,
+          wrappedReminder: parsed.wrappedReminder ?? current.wrappedReminder,
+        }));
+      } catch {}
+    });
+  }, []);
+
+  if (!profile) return null;
+
+  const setReminder = (key: ReminderKey, value: boolean) => {
+    setReminders((current) => {
+      const next = { ...current, [key]: value };
+      void SecureStore.setItemAsync(
+        NOTIFICATION_PREFERENCES_KEY,
+        JSON.stringify(next),
+      );
+      return next;
+    });
+  };
+
+  const openEditor = () => {
+    setDisplayNameDraft(profile.displayName ?? '');
+    setBioDraft(profile.bio ?? '');
+    setEditVisible(true);
+  };
+
+  const saveProfile = async () => {
+    const displayName = displayNameDraft.trim();
+    if (!displayName) return;
+    setSavingProfile(true);
+    try {
+      await updateProfile({
+        displayName,
+        bio: bioDraft.trim() || null,
+      });
+      setEditVisible(false);
+      onProfileUpdated();
+    } catch (cause) {
+      Alert.alert(
+        'Unable to update profile',
+        cause instanceof Error ? cause.message : 'Please try again.',
+      );
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const actionInProgress = signingOut || deletingAccount;
 
   return (
     <>
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Account Information</Text>
-        <View style={styles.identity}>
-          <View style={styles.avatar}>
-            <Ionicons color={colors.brand} name="person-outline" size={25} />
-          </View>
-          <View style={styles.identityText}>
-            <Text numberOfLines={1} style={styles.displayName}>
-              {profile.displayName ?? 'Your account'}
-            </Text>
-            <Text numberOfLines={2} style={styles.email}>
-              {profile.email ?? 'Email unavailable'}
-            </Text>
-          </View>
+      <View style={styles.heroCard}>
+        <View style={styles.coverBanner} />
+        <Pressable
+          accessibilityLabel="Edit display name and bio"
+          accessibilityRole="button"
+          onPress={openEditor}
+          style={styles.editButton}
+        >
+          <Ionicons color={colors.neutralIcon} name="pencil" size={17} />
+        </Pressable>
+        <View style={styles.avatar}>
+          <Ionicons color="#FFFFFF" name="person" size={58} />
         </View>
-        <View style={styles.memberSince}>
-          <Ionicons
-            color={colors.mutedText}
-            name="calendar-outline"
-            size={17}
-          />
-          <Text style={styles.memberSinceText}>
-            Member since {formatMemberSince(profile.memberSince)}
-          </Text>
-        </View>
-        <View style={styles.privacyNote}>
-          <View style={styles.privacyIcon}>
-            <Ionicons
-              color={colors.brand}
-              name="lock-closed-outline"
-              size={17}
+        <Text style={styles.displayName}>
+          {profile.displayName ?? 'Your account'}
+        </Text>
+        <Text style={styles.joinDate}>
+          {formatJoinedSince(profile.memberSince)}
+        </Text>
+        {profile.bio ? (
+          <Text style={styles.bio}>{profile.bio}</Text>
+        ) : (
+          <Pressable onPress={openEditor}>
+            <Text style={styles.addBio}>Add bio</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <Pressable accessibilityRole="button" style={styles.wrappedRow}>
+        <Text style={styles.wrappedTitle}>My Hitpan Wrapped</Text>
+        <Ionicons color={colors.textSecondary} name="chevron-forward" size={18} />
+      </Pressable>
+      <View style={styles.wrappedPlaceholder} />
+
+      <Text style={styles.sectionLabel}>Notifications</Text>
+      <View style={styles.groupCard}>
+        {([
+          ['projectPanReminder', 'Project Pan Reminder'],
+          ['wishlistReminder', 'Wishlist Reminder'],
+          ['wrappedReminder', 'Wrapped Reminder'],
+        ] as Array<[ReminderKey, string]>).map(([key, label]) => (
+          <View key={key} style={styles.row}>
+            <Text style={styles.rowText}>{label}</Text>
+            <Switch
+              onValueChange={(value) => setReminder(key, value)}
+              trackColor={{ false: '#E5E5EA', true: '#DDA7B3' }}
+              thumbColor={reminders[key] ? '#7A2033' : '#FFFFFF'}
+              value={reminders[key]}
             />
           </View>
-          <Text style={styles.privacyText}>
-            Your Project Pan and Wishlist records are stored privately in your
-            account and are available only to you while signed in.
-          </Text>
-        </View>
+        ))}
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Journey Snapshot</Text>
-        <View style={styles.metrics}>
-          <Metric
-            icon="cube-outline"
-            label="Products Tracked"
-            value={profile.productsTracked}
-          />
-          <Metric
-            icon="checkmark-circle-outline"
-            label="Finished Products"
-            positive
-            value={profile.finishedProducts}
-          />
-          <Metric
-            icon="heart-outline"
-            label="Wishlist Items"
-            value={profile.wishlistItems}
-          />
-          <Metric
-            icon="time-outline"
-            label="Most Recent Activity"
-            value={formatRecentActivity(profile.mostRecentActivity)}
-          />
-        </View>
-      </View>
-
-      <View style={styles.actionsSection}>
-        <Text style={styles.sectionTitle}>Account Actions</Text>
+      <Text style={styles.sectionLabel}>Account Actions</Text>
+      <View style={styles.groupCard}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onChangePassword}
+          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+        >
+          <Text style={styles.rowText}>Change password</Text>
+          <Ionicons color={colors.textSecondary} name="chevron-forward" size={18} />
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: actionInProgress }}
           disabled={actionInProgress}
           onPress={onLogout}
-          style={({ pressed }) => [
-            styles.logoutButton,
-            pressed && !actionInProgress && styles.logoutButtonPressed,
-            actionInProgress && styles.buttonDisabled,
-          ]}
+          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
         >
           {signingOut ? (
             <ActivityIndicator color={colors.brand} />
           ) : (
-            <Ionicons color={colors.brand} name="log-out-outline" size={20} />
+            <Text style={styles.rowText}>Log out</Text>
           )}
-          <Text style={styles.logoutButtonText}>
-            {signingOut ? 'Logging out...' : 'Log Out'}
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: actionInProgress }}
-          disabled={actionInProgress}
-          onPress={onDeleteAccount}
-          style={({ pressed }) => [
-            styles.deleteButton,
-            pressed && !actionInProgress && styles.deleteButtonPressed,
-            actionInProgress && styles.buttonDisabled,
-          ]}
-        >
-          {deletingAccount ? (
-            <ActivityIndicator color={colors.backgroundPrimary} />
-          ) : (
-            <Ionicons
-              color={colors.backgroundPrimary}
-              name="trash-outline"
-              size={20}
-            />
-          )}
-          <Text style={styles.deleteButtonText}>
-            {deletingAccount ? 'Deleting account...' : 'Delete Account'}
-          </Text>
         </Pressable>
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: actionInProgress }}
+        disabled={actionInProgress}
+        onPress={onDeleteAccount}
+        style={styles.deleteLink}
+      >
+        {deletingAccount ? (
+          <ActivityIndicator color={colors.brand} />
+        ) : (
+          <Text style={styles.deleteLinkText}>Delete Account</Text>
+        )}
+      </Pressable>
+
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setEditVisible(false)}
+        transparent
+        visible={editVisible}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Edit profile</Text>
+            <TextInput
+              onChangeText={setDisplayNameDraft}
+              placeholder="Display name"
+              style={styles.input}
+              value={displayNameDraft}
+            />
+            <TextInput
+              multiline
+              onChangeText={setBioDraft}
+              placeholder="Bio"
+              style={[styles.input, styles.bioInput]}
+              value={bioDraft}
+            />
+            <View style={styles.modalActions}>
+              <Pressable onPress={() => setEditVisible(false)} style={styles.modalCancel}>
+                <Text>Cancel</Text>
+              </Pressable>
+              <Pressable
+                disabled={savingProfile || !displayNameDraft.trim()}
+                onPress={() => void saveProfile()}
+                style={styles.modalSave}
+              >
+                {savingProfile ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.modalSaveText}>Save</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: spacing.md,
-    backgroundColor: colors.backgroundPrimary,
-    borderColor: colors.border,
-    borderWidth: 1,
+  heroCard: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E5E5E5',
     borderRadius: 18,
-    marginBottom: spacing.md,
-    gap: spacing.sm,
-    shadowColor: colors.textPrimary,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
+    borderWidth: 1,
+    marginBottom: spacing.lg,
+    paddingBottom: spacing.lg,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
     elevation: 2,
   },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: spacing.xs,
+  coverBanner: {
+    width: '100%',
+    height: 96,
+    backgroundColor: '#FDECEC',
+    borderTopLeftRadius: 17,
+    borderTopRightRadius: 17,
   },
-  identity: {
-    flexDirection: 'row',
+  editButton: {
+    position: 'absolute',
+    right: 12,
+    top: 12,
+    width: 34,
+    height: 34,
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.xs,
+    justifyContent: 'center',
+    borderRadius: 17,
+    backgroundColor: '#FFFFFF',
   },
   avatar: {
-    width: 52,
-    height: 52,
+    width: 88,
+    height: 88,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 26,
-    backgroundColor: colors.brandSurface,
-  },
-  identityText: {
-    flex: 1,
-    gap: 3,
+    marginTop: -44,
+    borderRadius: 44,
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+    backgroundColor: '#DFA7B1',
   },
   displayName: {
-    color: colors.text,
-    fontSize: 17,
+    color: '#7A2033',
+    fontSize: 18,
     fontWeight: '700',
+    marginTop: spacing.sm,
   },
-  email: {
-    color: colors.mutedText,
+  joinDate: {
+    color: '#777777',
+    fontSize: 12,
+    marginTop: 3,
+  },
+  bio: {
+    color: '#4A4A4A',
     fontSize: 13,
-    lineHeight: 18,
+    marginTop: spacing.sm,
   },
-  memberSince: {
+  addBio: {
+    color: '#777777',
+    fontSize: 13,
+    marginTop: spacing.sm,
+  },
+  wrappedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xs,
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
   },
-  memberSinceText: {
-    color: colors.mutedText,
-    fontSize: 13,
-  },
-  privacyNote: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    padding: spacing.md,
-    marginTop: spacing.xs,
-    backgroundColor: colors.brandSurface,
-    borderRadius: 12,
-  },
-  privacyIcon: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
+  wrappedTitle: { color: '#4A4A4A', fontSize: 14 },
+  wrappedPlaceholder: {
+    height: 74,
     borderRadius: 14,
-    backgroundColor: colors.backgroundPrimary,
+    backgroundColor: '#F2F2F2',
+    marginBottom: spacing.lg,
   },
-  privacyText: {
+  sectionLabel: {
+    color: '#777777',
+    fontSize: 12,
+    marginBottom: spacing.sm,
+  },
+  groupCard: {
+    overflow: 'hidden',
+    borderRadius: 14,
+    backgroundColor: '#F2F2F2',
+    marginBottom: spacing.lg,
+  },
+  row: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+  },
+  rowPressed: { backgroundColor: '#EAEAEA' },
+  rowText: { color: '#333333', fontSize: 14 },
+  deleteLink: { alignSelf: 'center', paddingVertical: spacing.sm },
+  deleteLinkText: {
+    color: '#333333',
+    fontSize: 13,
+    textDecorationLine: 'underline',
+  },
+  modalBackdrop: {
     flex: 1,
-    color: colors.textSecondary,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  metrics: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  metric: {
-    width: '48%',
-    minHeight: 84,
-    padding: spacing.sm,
-    justifyContent: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.warmWhite,
-    borderRadius: 12,
-  },
-  metricTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  metricIcon: {
-    width: 28,
-    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 14,
-    backgroundColor: colors.brandSurface,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    padding: spacing.lg,
   },
-  positiveMetricIcon: {
-    backgroundColor: colors.wishlistNeedSurface,
+  modalCard: {
+    width: '100%',
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    padding: spacing.md,
   },
-  metricValue: {
-    color: colors.brand,
-    fontSize: 20,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  positiveValue: {
-    color: colors.progressComplete,
-  },
-  metricLabel: {
-    color: colors.mutedText,
-    fontSize: 12,
-    lineHeight: 17,
-    marginLeft: spacing.xs,
-  },
-  actionsSection: {
-    gap: spacing.sm,
-  },
-  logoutButton: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
+  modalTitle: { fontSize: 18, fontWeight: '700', marginBottom: spacing.md },
+  input: {
     borderWidth: 1,
-    borderColor: colors.brand,
-    borderRadius: 12,
-    backgroundColor: 'transparent',
+    borderColor: '#DDDDDD',
+    borderRadius: 10,
+    paddingHorizontal: spacing.sm,
+    minHeight: 44,
+    marginBottom: spacing.sm,
   },
-  logoutButtonPressed: {
-    backgroundColor: colors.brandSurface,
-  },
-  deleteButton: {
-    minHeight: 48,
-    flexDirection: 'row',
+  bioInput: { minHeight: 88, textAlignVertical: 'top', paddingVertical: spacing.sm },
+  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
+  modalCancel: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  modalSave: {
+    minWidth: 72,
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    borderRadius: 12,
-    backgroundColor: colors.brand,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: 10,
+    backgroundColor: '#7A2033',
   },
-  deleteButtonPressed: {
-    opacity: 0.85,
-  },
-  buttonDisabled: {
-    opacity: 0.65,
-  },
-  logoutButtonText: {
-    color: colors.brand,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  deleteButtonText: {
-    color: colors.backgroundPrimary,
-    fontSize: 15,
-    fontWeight: '700',
-  },
+  modalSaveText: { color: '#FFFFFF', fontWeight: '700' },
 });

@@ -15,7 +15,6 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
-import { BrandWordmark } from '../../shared/components/BrandWordmark';
 import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
 import {
   getNavbarSafePadding,
@@ -58,6 +57,8 @@ export default function ProfileScreen() {
     useState(false);
   const [deleteConfirmationVisible, setDeleteConfirmationVisible] =
     useState(false);
+  const [passwordResetVisible, setPasswordResetVisible] = useState(false);
+  const [sendingPasswordReset, setSendingPasswordReset] = useState(false);
   const accountActionInProgress = useRef(false);
   const loadRequestId = useRef(0);
 
@@ -154,11 +155,37 @@ export default function ProfileScreen() {
     setDeleteConfirmationVisible(true);
   };
 
+  const sendPasswordReset = async () => {
+    if (!profile?.email) {
+      Alert.alert('Unable to reset password', 'Your account email is unavailable.');
+      return;
+    }
+
+    setSendingPasswordReset(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(profile.email, {
+        redirectTo: 'hitpan://reset-password',
+      });
+      if (error) throw error;
+      Alert.alert(
+        'Password reset email sent',
+        'Check your email for instructions to update your password.',
+      );
+    } catch (cause) {
+      Alert.alert(
+        'Unable to send reset email',
+        cause instanceof Error ? cause.message : 'Please try again.',
+      );
+    } finally {
+      setSendingPasswordReset(false);
+    }
+  };
+
   return (
     <>
       <SafeAreaView edges={['top']} style={styles.screen}>
         <View style={styles.brandHeader}>
-          <BrandWordmark align="left" width={116} />
+          <Text style={styles.wordmark}>hitpan</Text>
         </View>
         <ScrollView
           contentContainerStyle={[
@@ -215,6 +242,8 @@ export default function ProfileScreen() {
                 profile={profile}
                 onDeleteAccount={confirmDeleteAccount}
                 onLogout={confirmLogout}
+                onChangePassword={() => setPasswordResetVisible(true)}
+                onProfileUpdated={() => void loadProfile()}
                 signingOut={signingOut}
               />
             </>
@@ -245,6 +274,20 @@ export default function ProfileScreen() {
         title="Delete account?"
         variant="destructive"
         visible={deleteConfirmationVisible}
+      />
+      <ConfirmationModal
+        cancelText="Cancel"
+        confirmText="Send Email"
+        loading={sendingPasswordReset}
+        message="Send a password reset link to the email address on this account?"
+        onCancel={() => setPasswordResetVisible(false)}
+        onConfirm={() => {
+          setPasswordResetVisible(false);
+          void sendPasswordReset();
+        }}
+        title="Change password?"
+        variant="neutral"
+        visible={passwordResetVisible}
       />
     </>
   );
@@ -318,6 +361,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     marginTop: spacing.sm,
     marginBottom: 0,
+  },
+  wordmark: {
+    color: '#7A2033',
+    fontSize: 25,
+    fontWeight: '800',
   },
   error: {
     color: colors.error,
