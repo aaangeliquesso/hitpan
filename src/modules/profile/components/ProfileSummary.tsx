@@ -21,6 +21,7 @@ interface ProfileSummaryProps {
   onLogout: () => void;
   onDeleteAccount: () => void;
   onChangePassword: () => void;
+  onWrapped: () => void;
   onProfileUpdated: () => void;
   signingOut: boolean;
   deletingAccount: boolean;
@@ -51,6 +52,7 @@ export function ProfileSummary({
   onLogout,
   onDeleteAccount,
   onChangePassword,
+  onWrapped,
   onProfileUpdated,
   signingOut,
   deletingAccount,
@@ -148,11 +150,19 @@ export function ProfileSummary({
         ) : null}
       </View>
 
-      <Pressable accessibilityRole="button" style={styles.wrappedRow}>
-        <Text style={styles.wrappedTitle}>My Hitpan Wrapped</Text>
-        <Ionicons color={colors.textSecondary} name="chevron-forward" size={18} />
+      <Pressable
+        accessibilityRole="button"
+        onPress={onWrapped}
+        style={styles.wrappedPlaceholder}
+      >
+        <View style={styles.wrappedPreviewBadge}>
+          <Text style={styles.wrappedPreviewBadgeText}>2026 Wrapped</Text>
+        </View>
+        <Text style={styles.wrappedPreviewText}>
+          View your Monthly &amp; Yearly mindful beauty recap
+        </Text>
+        <Ionicons color={colors.brand} name="arrow-forward" size={18} />
       </Pressable>
-      <View style={styles.wrappedPlaceholder} />
 
       <Text style={styles.sectionLabel}>Notifications</Text>
       <View style={styles.groupCard}>
@@ -342,21 +352,35 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: spacing.sm,
   },
-  wrappedRow: {
+  wrappedPlaceholder: {
+    minHeight: 72,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 44,
-    marginBottom: spacing.xs,
-  },
-  wrappedTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
-  wrappedPlaceholder: {
-    height: 64,
+    gap: spacing.sm,
+    padding: spacing.md,
     borderRadius: 14,
     backgroundColor: colors.backgroundSecondary,
     borderColor: colors.border,
     borderWidth: 1,
     marginBottom: spacing.lg,
+  },
+  wrappedPreviewBadge: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    backgroundColor: colors.brand,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 5,
+  },
+  wrappedPreviewBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  wrappedPreviewText: {
+    flex: 1,
+    color: colors.textPrimary,
+    fontSize: 13,
+    fontWeight: '600',
   },
   sectionLabel: {
     color: colors.mutedText,
