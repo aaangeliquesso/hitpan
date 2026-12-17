@@ -32,6 +32,8 @@ type ReminderKey =
   | 'wrappedReminder';
 
 const NOTIFICATION_PREFERENCES_KEY = 'hitpan_notification_preferences';
+const DISPLAY_NAME_MAX_LENGTH = 30;
+const BIO_MAX_LENGTH = 150;
 
 function formatJoinedSince(value: string | null): string {
   if (!value) return 'Joined since';
@@ -143,11 +145,7 @@ export function ProfileSummary({
         </Text>
         {profile.bio ? (
           <Text style={styles.bio}>{profile.bio}</Text>
-        ) : (
-          <Pressable onPress={openEditor}>
-            <Text style={styles.addBio}>Add bio</Text>
-          </Pressable>
-        )}
+        ) : null}
       </View>
 
       <Pressable accessibilityRole="button" style={styles.wrappedRow}>
@@ -224,18 +222,26 @@ export function ProfileSummary({
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Edit profile</Text>
             <TextInput
+              maxLength={DISPLAY_NAME_MAX_LENGTH}
               onChangeText={setDisplayNameDraft}
               placeholder="Display name"
               style={styles.input}
               value={displayNameDraft}
             />
+            <Text style={styles.characterCount}>
+              {DISPLAY_NAME_MAX_LENGTH - displayNameDraft.length} characters remaining
+            </Text>
             <TextInput
               multiline
+              maxLength={BIO_MAX_LENGTH}
               onChangeText={setBioDraft}
               placeholder="Bio"
               style={[styles.input, styles.bioInput]}
               value={bioDraft}
             />
+            <Text style={styles.characterCount}>
+              {BIO_MAX_LENGTH - bioDraft.length} characters remaining
+            </Text>
             <View style={styles.modalActions}>
               <Pressable onPress={() => setEditVisible(false)} style={styles.modalCancel}>
                 <Text>Cancel</Text>
@@ -319,11 +325,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: spacing.sm,
   },
-  addBio: {
-    color: '#777777',
-    fontSize: 13,
-    marginTop: spacing.sm,
-  },
   wrappedRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -386,6 +387,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   bioInput: { minHeight: 88, textAlignVertical: 'top', paddingVertical: spacing.sm },
+  characterCount: {
+    alignSelf: 'flex-end',
+    color: '#777777',
+    fontSize: 11,
+    marginBottom: spacing.sm,
+  },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
   modalCancel: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   modalSave: {

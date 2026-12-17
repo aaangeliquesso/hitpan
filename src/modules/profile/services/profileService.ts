@@ -48,10 +48,17 @@ export async function updateProfile({
   displayName: string;
   bio: string | null;
 }): Promise<void> {
+  const normalizedDisplayName = displayName.trim().slice(0, 30);
+  const normalizedBio = bio?.trim().slice(0, 150) || null;
+
+  if (!normalizedDisplayName) {
+    throw new Error('Display name is required.');
+  }
+
   const { error } = await supabase.auth.updateUser({
     data: {
-      display_name: displayName,
-      bio: bio ?? '',
+      display_name: normalizedDisplayName,
+      bio: normalizedBio ?? '',
     },
   });
 
