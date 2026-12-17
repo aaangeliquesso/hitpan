@@ -221,26 +221,28 @@ export function ProfileSummary({
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Edit profile</Text>
+            <Text style={styles.fieldLabel}>Display name</Text>
             <TextInput
               maxLength={DISPLAY_NAME_MAX_LENGTH}
               onChangeText={setDisplayNameDraft}
-              placeholder="Display name"
+              placeholder="Enter your display name"
               style={styles.input}
               value={displayNameDraft}
             />
             <Text style={styles.characterCount}>
-              {DISPLAY_NAME_MAX_LENGTH - displayNameDraft.length} characters remaining
+              {displayNameDraft.length}/{DISPLAY_NAME_MAX_LENGTH}
             </Text>
+            <Text style={styles.fieldLabel}>Bio</Text>
             <TextInput
               multiline
               maxLength={BIO_MAX_LENGTH}
               onChangeText={setBioDraft}
-              placeholder="Bio"
+              placeholder="Enter your bio"
               style={[styles.input, styles.bioInput]}
               value={bioDraft}
             />
             <Text style={styles.characterCount}>
-              {BIO_MAX_LENGTH - bioDraft.length} characters remaining
+              {bioDraft.length}/{BIO_MAX_LENGTH}
             </Text>
             <View style={styles.modalActions}>
               <Pressable onPress={() => setEditVisible(false)} style={styles.modalCancel}>
@@ -378,6 +380,12 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   modalTitle: { fontSize: 18, fontWeight: '700', marginBottom: spacing.md },
+  fieldLabel: {
+    color: '#333333',
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: spacing.xs,
+  },
   input: {
     borderWidth: 1,
     borderColor: '#DDDDDD',
