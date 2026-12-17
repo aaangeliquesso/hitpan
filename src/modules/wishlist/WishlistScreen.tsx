@@ -457,11 +457,6 @@ export default function WishlistScreen() {
           yearGroups.map((yearGroup) => {
             return (
               <View key={yearGroup.year} style={styles.yearSection}>
-                <View style={styles.yearHeader}>
-                  <View style={styles.yearHeaderText}>
-                    <Text style={styles.yearLabel}>{yearGroup.year}</Text>
-                  </View>
-                </View>
                 <View style={styles.yearDetails}>
                   {yearGroup.days.map((group) => (
                     <View key={group.key} style={styles.dayCard}>
@@ -805,22 +800,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 4,
     elevation: 2,
-  },
-  yearHeader: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  yearHeaderText: {
-    flex: 1,
-  },
-  yearLabel: {
-    color: colors.textPrimary,
-    fontSize: 16,
-    fontWeight: '700',
   },
   noItems: {
     paddingVertical: spacing.md,
