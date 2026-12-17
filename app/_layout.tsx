@@ -16,7 +16,6 @@ export default function RootLayout() {
         <Stack.Screen name="auth" />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="product/[id]" />
-        <Stack.Screen name="wrapped" />
       </Stack>
     </>
   );

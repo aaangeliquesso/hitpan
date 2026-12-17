@@ -243,7 +243,6 @@ export default function ProfileScreen() {
                 onDeleteAccount={confirmDeleteAccount}
                 onLogout={confirmLogout}
                 onChangePassword={() => setPasswordResetVisible(true)}
-                onWrapped={() => router.push('/wrapped')}
                 onProfileUpdated={() => void loadProfile()}
                 signingOut={signingOut}
               />

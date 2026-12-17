@@ -21,7 +21,6 @@ interface ProfileSummaryProps {
   onLogout: () => void;
   onDeleteAccount: () => void;
   onChangePassword: () => void;
-  onWrapped: () => void;
   onProfileUpdated: () => void;
   signingOut: boolean;
   deletingAccount: boolean;
@@ -29,8 +28,7 @@ interface ProfileSummaryProps {
 
 type ReminderKey =
   | 'projectPanReminder'
-  | 'wishlistReminder'
-  | 'wrappedReminder';
+  | 'wishlistReminder';
 
 const NOTIFICATION_PREFERENCES_KEY = 'hitpan_notification_preferences';
 const DISPLAY_NAME_MAX_LENGTH = 30;
@@ -52,7 +50,6 @@ export function ProfileSummary({
   onLogout,
   onDeleteAccount,
   onChangePassword,
-  onWrapped,
   onProfileUpdated,
   signingOut,
   deletingAccount,
@@ -60,7 +57,6 @@ export function ProfileSummary({
   const [reminders, setReminders] = useState<Record<ReminderKey, boolean>>({
     projectPanReminder: false,
     wishlistReminder: false,
-    wrappedReminder: false,
   });
   const [editVisible, setEditVisible] = useState(false);
   const [displayNameDraft, setDisplayNameDraft] = useState('');
@@ -76,7 +72,6 @@ export function ProfileSummary({
           projectPanReminder:
             parsed.projectPanReminder ?? current.projectPanReminder,
           wishlistReminder: parsed.wishlistReminder ?? current.wishlistReminder,
-          wrappedReminder: parsed.wrappedReminder ?? current.wrappedReminder,
         }));
       } catch {}
     });
@@ -150,26 +145,21 @@ export function ProfileSummary({
         ) : null}
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={onWrapped}
-        style={styles.wrappedPlaceholder}
-      >
-        <View style={styles.wrappedPreviewBadge}>
-          <Text style={styles.wrappedPreviewBadgeText}>2026 Wrapped</Text>
+      <View style={styles.wrappedPlaceholder}>
+        <View style={styles.wrappedIcon}>
+          <Ionicons color={colors.brand} name="sparkles-outline" size={22} />
         </View>
-        <Text style={styles.wrappedPreviewText}>
-          View your Monthly &amp; Yearly mindful beauty recap
-        </Text>
-        <Ionicons color={colors.brand} name="arrow-forward" size={18} />
-      </Pressable>
+        <View style={styles.wrappedCopy}>
+          <Text style={styles.wrappedPreviewTitle}>HitPan Wrapped</Text>
+          <Text style={styles.wrappedPreviewText}>Coming Soon</Text>
+        </View>
+      </View>
 
       <Text style={styles.sectionLabel}>Notifications</Text>
       <View style={styles.groupCard}>
         {([
           ['projectPanReminder', 'Project Pan Reminder'],
           ['wishlistReminder', 'Wishlist Reminder'],
-          ['wrappedReminder', 'Wrapped Reminder'],
         ] as Array<[ReminderKey, string]>).map(([key, label], index, rows) => (
           <View
             key={key}
@@ -353,34 +343,38 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   wrappedPlaceholder: {
-    minHeight: 72,
+    minHeight: 76,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     borderRadius: 14,
-    backgroundColor: colors.backgroundSecondary,
-    borderColor: colors.border,
+    backgroundColor: '#FFF8F9',
+    borderColor: 'rgba(122, 32, 51, 0.14)',
     borderWidth: 1,
     marginBottom: spacing.lg,
   },
-  wrappedPreviewBadge: {
-    alignSelf: 'flex-start',
-    borderRadius: 999,
-    backgroundColor: colors.brand,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 5,
+  wrappedIcon: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 21,
+    backgroundColor: colors.brandSurface,
   },
-  wrappedPreviewBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
+  wrappedCopy: {
+    flex: 1,
+  },
+  wrappedPreviewTitle: {
+    color: colors.textPrimary,
+    fontSize: 14,
     fontWeight: '700',
   },
   wrappedPreviewText: {
-    flex: 1,
-    color: colors.textPrimary,
-    fontSize: 13,
-    fontWeight: '600',
+    color: colors.mutedText,
+    fontSize: 12,
+    marginTop: 2,
   },
   sectionLabel: {
     color: colors.mutedText,
