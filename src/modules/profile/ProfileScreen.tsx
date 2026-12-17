@@ -360,12 +360,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     paddingHorizontal: spacing.md,
     marginTop: spacing.sm,
-    marginBottom: 0,
+    marginBottom: spacing.sm,
   },
   wordmark: {
     color: '#7A2033',
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: '800',
+    letterSpacing: -0.5,
   },
   error: {
     color: colors.error,

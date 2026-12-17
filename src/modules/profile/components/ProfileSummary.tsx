@@ -160,13 +160,19 @@ export function ProfileSummary({
           ['projectPanReminder', 'Project Pan Reminder'],
           ['wishlistReminder', 'Wishlist Reminder'],
           ['wrappedReminder', 'Wrapped Reminder'],
-        ] as Array<[ReminderKey, string]>).map(([key, label]) => (
-          <View key={key} style={styles.row}>
+        ] as Array<[ReminderKey, string]>).map(([key, label], index, rows) => (
+          <View
+            key={key}
+            style={[
+              styles.row,
+              index < rows.length - 1 && styles.rowDivider,
+            ]}
+          >
             <Text style={styles.rowText}>{label}</Text>
             <Switch
               onValueChange={(value) => setReminder(key, value)}
-              trackColor={{ false: '#E5E5EA', true: '#DDA7B3' }}
-              thumbColor={reminders[key] ? '#7A2033' : '#FFFFFF'}
+              trackColor={{ false: colors.switchInactive, true: '#DDA7B3' }}
+              thumbColor={reminders[key] ? colors.brand : colors.switchThumb}
               value={reminders[key]}
             />
           </View>
@@ -178,7 +184,11 @@ export function ProfileSummary({
         <Pressable
           accessibilityRole="button"
           onPress={onChangePassword}
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          style={({ pressed }) => [
+            styles.row,
+            styles.rowDivider,
+            pressed && styles.rowPressed,
+          ]}
         >
           <Text style={styles.rowText}>Change password</Text>
           <Ionicons color={colors.textSecondary} name="chevron-forward" size={18} />
@@ -195,6 +205,9 @@ export function ProfileSummary({
           ) : (
             <Text style={styles.rowText}>Log out</Text>
           )}
+          {!signingOut ? (
+            <Ionicons color={colors.textSecondary} name="chevron-forward" size={18} />
+          ) : null}
         </Pressable>
       </View>
 
@@ -270,24 +283,24 @@ export function ProfileSummary({
 const styles = StyleSheet.create({
   heroCard: {
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E5E5E5',
-    borderRadius: 18,
+    backgroundColor: colors.backgroundPrimary,
+    borderColor: colors.border,
+    borderRadius: 16,
     borderWidth: 1,
     marginBottom: spacing.lg,
-    paddingBottom: spacing.lg,
-    shadowColor: '#000',
+    paddingBottom: spacing.md,
+    shadowColor: colors.textPrimary,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 1,
   },
   coverBanner: {
     width: '100%',
     height: 96,
     backgroundColor: '#FDECEC',
-    borderTopLeftRadius: 17,
-    borderTopRightRadius: 17,
+    borderTopLeftRadius: 15,
+    borderTopRightRadius: 15,
   },
   editButton: {
     position: 'absolute',
@@ -298,7 +311,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 17,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.backgroundPrimary,
+    borderColor: colors.border,
+    borderWidth: 1,
   },
   avatar: {
     width: 88,
@@ -308,7 +323,7 @@ const styles = StyleSheet.create({
     marginTop: -44,
     borderRadius: 44,
     borderWidth: 4,
-    borderColor: '#FFFFFF',
+    borderColor: colors.backgroundPrimary,
     backgroundColor: '#DFA7B1',
   },
   displayName: {
@@ -331,24 +346,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.sm,
+    minHeight: 44,
+    marginBottom: spacing.xs,
   },
-  wrappedTitle: { color: '#4A4A4A', fontSize: 14 },
+  wrappedTitle: { color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
   wrappedPlaceholder: {
-    height: 74,
+    height: 64,
     borderRadius: 14,
-    backgroundColor: '#F2F2F2',
+    backgroundColor: colors.backgroundSecondary,
+    borderColor: colors.border,
+    borderWidth: 1,
     marginBottom: spacing.lg,
   },
   sectionLabel: {
-    color: '#777777',
-    fontSize: 12,
+    color: colors.mutedText,
+    fontSize: 13,
+    fontWeight: '600',
     marginBottom: spacing.sm,
   },
   groupCard: {
     overflow: 'hidden',
     borderRadius: 14,
-    backgroundColor: '#F2F2F2',
+    backgroundColor: colors.backgroundPrimary,
+    borderColor: colors.border,
+    borderWidth: 1,
     marginBottom: spacing.lg,
   },
   row: {
@@ -358,11 +379,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
   },
-  rowPressed: { backgroundColor: '#EAEAEA' },
-  rowText: { color: '#333333', fontSize: 14 },
+  rowDivider: {
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+  },
+  rowPressed: { backgroundColor: colors.backgroundSecondary },
+  rowText: { color: colors.textPrimary, fontSize: 14, fontWeight: '500', flex: 1 },
   deleteLink: { alignSelf: 'center', paddingVertical: spacing.sm },
   deleteLinkText: {
-    color: '#333333',
+    color: colors.mutedText,
     fontSize: 13,
     textDecorationLine: 'underline',
   },
