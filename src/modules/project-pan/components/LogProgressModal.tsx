@@ -153,10 +153,39 @@ export function LogProgressModal({
     }
   }
 
+  async function uploadPhoto() {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert(
+          'Permission Denied',
+          'Photo library access is required to upload a progress photo. Please enable it in your device settings.',
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]?.uri) {
+        setImageUri(result.assets[0].uri);
+        setError(null);
+      }
+    } catch (cause) {
+      Alert.alert(
+        'Unable to open photo library',
+        cause instanceof Error ? cause.message : 'Please try again.',
+      );
+    }
+  }
+
   async function submit(confirmedFinish = false) {
     if (saving) return;
     if (!imageUri) {
-      setError('Take a photo to save this progress update.');
+      setError('Add a photo to save this progress update.');
       return;
     }
 
@@ -224,9 +253,6 @@ export function LogProgressModal({
             <View style={styles.header}>
               <View style={styles.headerText}>
                 <Text style={styles.title}>Log progress</Text>
-                <Text numberOfLines={1} style={styles.subtitle}>
-                  {itemName}
-                </Text>
               </View>
               <Pressable
                 accessibilityLabel="Close progress form"
@@ -260,19 +286,19 @@ export function LogProgressModal({
               <View style={styles.section}>
                 <Text style={styles.label}>Progress photo</Text>
                 {imageUri ? (
-                  <View style={styles.photoRow}>
+                  <View style={styles.photoPreviewCard}>
                     <Image
                       accessibilityLabel="Progress photo preview"
                       source={{ uri: imageUri }}
                       style={styles.preview}
                     />
-                    <View style={styles.photoActions}>
-                      <Text style={styles.photoHint}>Photo ready to upload</Text>
+                    <View style={styles.previewActions}>
+                      <Text style={styles.photoHint}>Progress photo preview</Text>
                       <Pressable
                         accessibilityRole="button"
                         disabled={saving}
                         onPress={() => void takePhoto()}
-                        style={styles.secondaryButton}
+                        style={styles.previewActionButton}
                       >
                         <Ionicons
                           color={colors.neutralIcon}
@@ -284,40 +310,58 @@ export function LogProgressModal({
                       <Pressable
                         accessibilityRole="button"
                         disabled={saving}
-                        onPress={() => setImageUri(null)}
-                        style={styles.secondaryButton}
+                        onPress={() => void uploadPhoto()}
+                        style={styles.previewActionButton}
                       >
                         <Ionicons
                           color={colors.neutralIcon}
+                          name="images-outline"
+                          size={17}
+                        />
+                        <Text style={styles.secondaryButtonText}>Upload</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={saving}
+                        onPress={() => setImageUri(null)}
+                        style={[styles.previewActionButton, styles.removeActionButton]}
+                      >
+                        <Ionicons
+                          color={colors.error}
                           name="trash-outline"
                           size={17}
                         />
-                        <Text style={styles.secondaryButtonText}>Remove</Text>
+                        <Text style={styles.removeButtonText}>Remove photo</Text>
                       </Pressable>
                     </View>
                   </View>
                 ) : (
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={saving}
-                    onPress={() => void takePhoto()}
-                    style={({ pressed }) => [
-                      styles.takePhotoButton,
-                      pressed && styles.buttonPressed,
-                    ]}
-                  >
-                    <Ionicons
-                      color={colors.neutralIcon}
-                      name="camera-outline"
-                      size={22}
-                    />
-                    <Text style={styles.takePhotoText}>Take Photo</Text>
-                    <Ionicons
-                      color={colors.mutedText}
-                      name="chevron-forward"
-                      size={18}
-                    />
-                  </Pressable>
+                  <View style={styles.photoPickerActions}>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={saving}
+                      onPress={() => void takePhoto()}
+                      style={({ pressed }) => [
+                        styles.photoPickerButton,
+                        pressed && styles.buttonPressed,
+                      ]}
+                    >
+                      <Ionicons color={colors.brand} name="camera-outline" size={22} />
+                      <Text style={styles.photoPickerText}>Take Photo</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={saving}
+                      onPress={() => void uploadPhoto()}
+                      style={({ pressed }) => [
+                        styles.photoPickerButton,
+                        pressed && styles.buttonPressed,
+                      ]}
+                    >
+                      <Ionicons color={colors.brand} name="images-outline" size={22} />
+                      <Text style={styles.photoPickerText}>Upload Photo</Text>
+                    </Pressable>
+                  </View>
                 )}
               </View>
 
@@ -440,11 +484,6 @@ const styles = StyleSheet.create({
     fontSize: 21,
     fontWeight: '700',
   },
-  subtitle: {
-    marginTop: 3,
-    color: colors.mutedText,
-    fontSize: 13,
-  },
   closeButton: {
     width: 38,
     height: 38,
@@ -478,26 +517,29 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
-  takePhotoButton: {
-    minHeight: 52,
+  photoPickerActions: {
     flexDirection: 'row',
-    alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
+  },
+  photoPickerButton: {
+    flex: 1,
+    minHeight: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
     backgroundColor: colors.warmWhite,
   },
-  takePhotoText: {
-    flex: 1,
+  photoPickerText: {
     color: colors.textPrimary,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
   },
-  photoRow: {
+  photoPreviewCard: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     gap: spacing.md,
     padding: spacing.sm,
     borderWidth: 1,
@@ -511,7 +553,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.border,
   },
-  photoActions: {
+  previewActions: {
     flex: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -521,19 +563,30 @@ const styles = StyleSheet.create({
   photoHint: {
     width: '100%',
     color: colors.mutedText,
-    fontSize: 11,
+    fontSize: 12,
+    fontWeight: '600',
   },
-  secondaryButton: {
-    minHeight: 34,
+  previewActionButton: {
+    minHeight: 38,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: 9,
-    backgroundColor: colors.backgroundSecondary,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    backgroundColor: colors.backgroundPrimary,
   },
   secondaryButtonText: {
     color: colors.neutralIcon,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  removeActionButton: {
+    borderColor: colors.errorSurface,
+  },
+  removeButtonText: {
+    color: colors.error,
     fontSize: 12,
     fontWeight: '600',
   },
