@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     paddingHorizontal: spacing.md,
     marginTop: spacing.sm,
-    marginBottom: spacing.sm,
+    marginBottom: 0,
   },
   error: {
     color: colors.error,

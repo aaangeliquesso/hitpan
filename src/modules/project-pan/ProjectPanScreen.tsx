@@ -360,25 +360,21 @@ export default function ProjectPanScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.brandHeader}>
         <BrandWordmark align="left" width={116} />
-      </View>
-      <View style={styles.screenHeading}>
-        <View style={styles.titleRow}>
-          <Pressable
-            accessibilityLabel="Filter products by category"
-            accessibilityRole="button"
-            onPress={() => {
-              clearSelection();
-              openCategoryFilter();
-            }}
-            style={styles.filterButton}
-          >
-            <Ionicons
-              color={colors.neutralIcon}
-              name="options-outline"
-              size={20}
-            />
-          </Pressable>
-        </View>
+        <Pressable
+          accessibilityLabel="Filter products by category"
+          accessibilityRole="button"
+          onPress={() => {
+            clearSelection();
+            openCategoryFilter();
+          }}
+          style={styles.filterButton}
+        >
+          <Ionicons
+            color={colors.neutralIcon}
+            name="options-outline"
+            size={20}
+          />
+        </Pressable>
       </View>
       {activeView === 'products' ? (
       <SectionList
@@ -875,19 +871,12 @@ const styles = StyleSheet.create({
     paddingBottom: 150,
   },
   brandHeader: {
-    alignItems: 'flex-start',
-    paddingHorizontal: spacing.md,
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  screenHeading: {
-    paddingHorizontal: spacing.md,
-  },
-  titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    minHeight: 36,
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    marginBottom: 0,
   },
   segmentedControl: {
     flexDirection: 'row',

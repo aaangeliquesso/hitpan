@@ -326,6 +326,23 @@ export default function WishlistScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.brandHeader}>
         <BrandWordmark align="left" width={116} />
+        <Pressable
+          accessibilityLabel="Filter wishlist by year and month"
+          accessibilityRole="button"
+          onPress={() => {
+            clearSelection();
+            setDraftYear(selectedYear);
+            setDraftMonth(selectedMonth);
+            setYearFilterVisible(true);
+          }}
+          style={styles.filterButton}
+        >
+          <Ionicons
+            color={colors.neutralIcon}
+            name="options-outline"
+            size={20}
+          />
+        </Pressable>
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
@@ -352,25 +369,6 @@ export default function WishlistScreen() {
           />
         }
       >
-        <View style={styles.titleRow}>
-          <Pressable
-            accessibilityLabel="Filter wishlist by year and month"
-            accessibilityRole="button"
-            onPress={() => {
-              clearSelection();
-              setDraftYear(selectedYear);
-              setDraftMonth(selectedMonth);
-              setYearFilterVisible(true);
-            }}
-            style={styles.filterButton}
-          >
-            <Ionicons
-              color={colors.neutralIcon}
-              name="options-outline"
-              size={20}
-            />
-          </Pressable>
-        </View>
         {activeView === 'wishlist' ? (
         <>
         {isSelectionMode ? (
@@ -657,16 +655,12 @@ const styles = StyleSheet.create({
     paddingBottom: 150,
   },
   brandHeader: {
-    alignItems: 'flex-start',
-    paddingHorizontal: spacing.md,
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    minHeight: 36,
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    marginBottom: 0,
   },
   selectionBar: {
     minHeight: 36,
