@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   ActivityIndicator,
@@ -166,8 +166,6 @@ export default function WishlistScreen() {
     savingIds,
   } = useWishlist(selectedYear, selectedMonth);
   const currentYear = new Date().getUTCFullYear();
-  const [expandedYear, setExpandedYear] = useState<number | null>(null);
-  const initializedAccordion = useRef(false);
   const [yearFilterVisible, setYearFilterVisible] = useState(false);
   const [addModalVisible, setAddModalVisible] = useState(false);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -240,7 +238,6 @@ export default function WishlistScreen() {
     () => createYearGroups(filteredItems),
     [filteredItems],
   );
-  const allYearGroups = useMemo(() => createYearGroups(items), [items]);
   const mindfulSummary = useMemo(() => {
     const total = mindfulItems.length;
     const bought = mindfulItems.filter((item) => item.is_bought).length;
@@ -315,13 +312,6 @@ export default function WishlistScreen() {
       setBulkDeleting(false);
     }
   }
-  useEffect(() => {
-    if (!loading && !initializedAccordion.current) {
-      setExpandedYear(yearGroups[0]?.year ?? currentYear);
-      initializedAccordion.current = true;
-    }
-  }, [currentYear, loading, yearGroups]);
-
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.brandHeader}>
@@ -434,7 +424,6 @@ export default function WishlistScreen() {
                 clearSelection();
                 setSelectedYear(null);
                 setSelectedMonth(null);
-                setExpandedYear(allYearGroups[0]?.year ?? currentYear);
               }}
               style={styles.clearFiltersButton}
             >
@@ -466,72 +455,50 @@ export default function WishlistScreen() {
           </View>
         ) : yearGroups.length ? (
           yearGroups.map((yearGroup) => {
-            const isYearOpen = yearGroup.year === expandedYear;
-
             return (
               <View key={yearGroup.year} style={styles.yearSection}>
-                <Pressable
-                  accessibilityLabel={`${yearGroup.year}`}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: isYearOpen }}
-                  onPress={() =>
-                    setExpandedYear(isYearOpen ? null : yearGroup.year)
-                  }
-                  style={({ pressed }) => [
-                    styles.yearHeader,
-                    pressed && styles.yearHeaderPressed,
-                  ]}
-                >
+                <View style={styles.yearHeader}>
                   <View style={styles.yearHeaderText}>
                     <Text style={styles.yearLabel}>{yearGroup.year}</Text>
                   </View>
-                  <Ionicons
-                    color={colors.mutedText}
-                    name={isYearOpen ? 'chevron-up' : 'chevron-down'}
-                    size={16}
-                  />
-                </Pressable>
-                {isYearOpen
-                  ? (
-                      <View style={styles.yearDetails}>
-                        {yearGroup.days.map((group) => (
-                          <View key={group.key} style={styles.dayCard}>
-                            <View style={styles.dayHeader}>
-                              <Text style={styles.dayLabel}>{group.label}</Text>
-                            </View>
-                            <View style={styles.dayItems}>
-                              {group.items.map((item, index) => (
-                                <WishlistItemRow
-                                  item={item}
-                                  key={item.id}
-                                  onLongPress={() => startSelection(item.id)}
-                                  onPress={() => {
-                                    if (isSelectionMode) {
-                                      toggleSelection(item.id);
-                                    }
-                                  }}
-                                  onToggleBought={(value) =>
-                                    void updateItem(item.id, {
-                                      is_bought: value,
-                                    }).then(loadMindfulItems)
-                                  }
-                                  onToggleNeed={(value) =>
-                                    void updateItem(item.id, {
-                                      is_need: value,
-                                    }).then(loadMindfulItems)
-                                  }
-                                  rowNumber={group.items.length - index}
-                                  saving={savingIds.has(item.id)}
-                                  selected={selectedIds.has(item.id)}
-                                  selectionMode={isSelectionMode}
-                                />
-                              ))}
-                            </View>
-                          </View>
+                </View>
+                <View style={styles.yearDetails}>
+                  {yearGroup.days.map((group) => (
+                    <View key={group.key} style={styles.dayCard}>
+                      <View style={styles.dayHeader}>
+                        <Text style={styles.dayLabel}>{group.label}</Text>
+                      </View>
+                      <View style={styles.dayItems}>
+                        {group.items.map((item, index) => (
+                          <WishlistItemRow
+                            item={item}
+                            key={item.id}
+                            onLongPress={() => startSelection(item.id)}
+                            onPress={() => {
+                              if (isSelectionMode) {
+                                toggleSelection(item.id);
+                              }
+                            }}
+                            onToggleBought={(value) =>
+                              void updateItem(item.id, {
+                                is_bought: value,
+                              }).then(loadMindfulItems)
+                            }
+                            onToggleNeed={(value) =>
+                              void updateItem(item.id, {
+                                is_need: value,
+                              }).then(loadMindfulItems)
+                            }
+                            rowNumber={group.items.length - index}
+                            saving={savingIds.has(item.id)}
+                            selected={selectedIds.has(item.id)}
+                            selectionMode={isSelectionMode}
+                          />
                         ))}
                       </View>
-                    )
-                  : null}
+                    </View>
+                  ))}
+                </View>
               </View>
             );
           })
@@ -574,7 +541,6 @@ export default function WishlistScreen() {
           await loadMindfulItems();
           setSelectedYear(null);
           setSelectedMonth(null);
-          setExpandedYear(currentYear);
         }}
         visible={addModalVisible}
       />
@@ -591,7 +557,6 @@ export default function WishlistScreen() {
           clearSelection();
           setSelectedYear(draftYear);
           setSelectedMonth(draftMonth);
-          setExpandedYear(draftYear ?? allYearGroups[0]?.year ?? null);
           setYearFilterVisible(false);
         }}
         onMonthChange={setDraftMonth}
@@ -848,9 +813,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
-  },
-  yearHeaderPressed: {
-    opacity: 0.88,
   },
   yearHeaderText: {
     flex: 1,
