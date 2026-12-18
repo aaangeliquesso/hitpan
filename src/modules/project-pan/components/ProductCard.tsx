@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { VanityItem } from '../../../types';
+import { RemoteImage } from '../../../shared/components/RemoteImage';
 import { StarRating } from '../../../shared/components/StarRating';
 import { colors, spacing } from '../../../shared/ui/theme';
 import { ProgressBar } from './ProgressBar';
@@ -60,21 +61,12 @@ export function ProductCard({
     >
       <View style={styles.main}>
         <View style={styles.imageContainer}>
-          {imageUrl ? (
-            <Image
-              accessibilityLabel={`${item.name} product photo`}
-              source={{ uri: imageUrl }}
-              style={styles.image}
-            />
-          ) : (
-            <View style={styles.imagePlaceholder}>
-              <Ionicons
-                color={colors.textSecondary}
-                name="image-outline"
-                size={30}
-              />
-            </View>
-          )}
+          <RemoteImage
+            accessibilityLabel={`${item.name} product photo`}
+            iconSize={28}
+            style={styles.image}
+            uri={imageUrl}
+          />
           {selectionMode ? (
             <View
               style={[
@@ -169,17 +161,12 @@ const styles = StyleSheet.create({
     height: 96,
     overflow: 'hidden',
     borderRadius: 12,
-    backgroundColor: colors.backgroundSecondary,
+    backgroundColor: '#F4F2EE',
   },
   image: {
-    width: '100%',
-    height: '100%',
-  },
-  imagePlaceholder: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.backgroundSecondary,
+    width: 72,
+    height: 96,
+    borderRadius: 12,
   },
   selectionIndicator: {
     position: 'absolute',

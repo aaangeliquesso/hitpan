@@ -1,6 +1,7 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { ProgressLog } from '../../../types';
+import { RemoteImage } from '../../../shared/components/RemoteImage';
 import { colors, spacing } from '../../../shared/ui/theme';
 
 interface ProgressLogCardProps {
@@ -11,17 +12,11 @@ interface ProgressLogCardProps {
 export function ProgressLogCard({ log, onEdit }: ProgressLogCardProps) {
   return (
     <View style={styles.card}>
-      {log.photo_url ? (
-        <Image source={{ uri: log.photo_url }} style={styles.photo} />
-      ) : (
-        <View style={[styles.photo, styles.photoPlaceholder]}>
-          <Ionicons
-            color={colors.textSecondary}
-            name="image-outline"
-            size={24}
-          />
-        </View>
-      )}
+      <RemoteImage
+        iconSize={24}
+        style={styles.photo}
+        uri={log.photo_url}
+      />
       <View style={styles.details}>
         <Text style={styles.date}>
           {new Date(log.logged_at).toLocaleString(undefined, {
@@ -71,12 +66,8 @@ const styles = StyleSheet.create({
   photo: {
     width: 74,
     height: 88,
-    backgroundColor: colors.border,
+    backgroundColor: '#F4F2EE',
     borderRadius: 10,
-  },
-  photoPlaceholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   details: {
     flex: 1,

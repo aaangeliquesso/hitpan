@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -15,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandWordmark } from '../../src/shared/components/BrandWordmark';
 import { ConfirmationModal } from '../../src/shared/components/ConfirmationModal';
+import { RemoteImage } from '../../src/shared/components/RemoteImage';
 import {
   StarRating,
   StarRatingInput,
@@ -197,21 +197,12 @@ export default function ProductDetailsScreen() {
           <ScrollView contentContainerStyle={styles.content}>
             <View style={styles.productCard}>
               <View style={styles.productHero}>
-                {productImageUrl ? (
-                  <Image
-                    accessibilityLabel={`${item.name} product photo`}
-                    source={{ uri: productImageUrl }}
-                    style={styles.productImage}
-                  />
-                ) : (
-                  <View style={styles.productImagePlaceholder}>
-                    <Ionicons
-                      color={colors.textSecondary}
-                      name="image-outline"
-                      size={32}
-                    />
-                  </View>
-                )}
+                <RemoteImage
+                  accessibilityLabel={`${item.name} product photo`}
+                  iconSize={32}
+                  style={styles.productImage}
+                  uri={productImageUrl}
+                />
                 <View style={styles.productInfo}>
                   <Text numberOfLines={2} style={styles.productName}>
                     {item.name}
@@ -609,15 +600,7 @@ const styles = StyleSheet.create({
     width: 88,
     height: 112,
     borderRadius: 14,
-    backgroundColor: colors.backgroundSecondary,
-  },
-  productImagePlaceholder: {
-    width: 88,
-    height: 112,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.backgroundSecondary,
-    borderRadius: 14,
+    backgroundColor: '#F4F2EE',
   },
   productInfo: {
     flex: 1,
