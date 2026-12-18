@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { BrandWordmark } from '../../shared/components/BrandWordmark';
 import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
+import { PhotoViewerModal } from '../../shared/components/PhotoViewerModal';
 import {
   getNavbarSafePadding,
   NAVBAR_HEIGHT,
@@ -123,6 +124,10 @@ export default function ProjectPanScreen() {
   const [deleteConfirmationVisible, setDeleteConfirmationVisible] =
     useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [photoViewer, setPhotoViewer] = useState<{
+    uri: string;
+    caption: string;
+  } | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -494,6 +499,9 @@ export default function ProjectPanScreen() {
               item.progress_logs?.[0]?.photo_url ?? item.image_url ?? undefined
             }
             item={item}
+            onPhotoPress={(uri) =>
+              setPhotoViewer({ uri, caption: item.name })
+            }
             onLongPress={() => startSelection(item.id)}
             onPress={() => {
               if (isSelectionMode) {
@@ -854,6 +862,12 @@ export default function ProjectPanScreen() {
         }
         variant="destructive"
         visible={deleteConfirmationVisible}
+      />
+      <PhotoViewerModal
+        caption={photoViewer?.caption}
+        onClose={() => setPhotoViewer(null)}
+        uri={photoViewer?.uri}
+        visible={Boolean(photoViewer)}
       />
     </SafeAreaView>
   );

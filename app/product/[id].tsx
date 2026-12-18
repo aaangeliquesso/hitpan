@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandWordmark } from '../../src/shared/components/BrandWordmark';
 import { ConfirmationModal } from '../../src/shared/components/ConfirmationModal';
+import { PhotoViewerModal } from '../../src/shared/components/PhotoViewerModal';
 import { RemoteImage } from '../../src/shared/components/RemoteImage';
 import {
   StarRating,
@@ -61,6 +62,7 @@ export default function ProductDetailsScreen() {
   const [ratingModalVisible, setRatingModalVisible] = useState(false);
   const [draftRating, setDraftRating] = useState(0);
   const [savingRating, setSavingRating] = useState(false);
+  const [photoViewerVisible, setPhotoViewerVisible] = useState(false);
   const {
     logs,
     loading: logsLoading,
@@ -197,12 +199,18 @@ export default function ProductDetailsScreen() {
           <ScrollView contentContainerStyle={styles.content}>
             <View style={styles.productCard}>
               <View style={styles.productHero}>
-                <RemoteImage
-                  accessibilityLabel={`${item.name} product photo`}
-                  iconSize={32}
-                  style={styles.productImage}
-                  uri={productImageUrl}
-                />
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={!productImageUrl?.trim()}
+                  onPress={() => setPhotoViewerVisible(true)}
+                >
+                  <RemoteImage
+                    accessibilityLabel={`${item.name} product photo`}
+                    iconSize={32}
+                    style={styles.productImage}
+                    uri={productImageUrl}
+                  />
+                </Pressable>
                 <View style={styles.productInfo}>
                   <Text numberOfLines={2} style={styles.productName}>
                     {item.name}
@@ -430,6 +438,12 @@ export default function ProductDetailsScreen() {
           </ScrollView>
         ) : null}
       </SafeAreaView>
+      <PhotoViewerModal
+        caption={item?.name}
+        onClose={() => setPhotoViewerVisible(false)}
+        uri={productImageUrl}
+        visible={photoViewerVisible}
+      />
       <Modal
         animationType="fade"
         onRequestClose={closeRatingModal}

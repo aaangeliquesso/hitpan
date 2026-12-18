@@ -15,6 +15,7 @@ interface RemoteImageProps {
   accessibilityLabel?: string;
   iconSize?: number;
   resizeMode?: 'cover' | 'contain' | 'stretch' | 'repeat' | 'center';
+  backgroundColor?: string;
 }
 
 type ImageStatus = 'loading' | 'loaded' | 'error';
@@ -25,6 +26,7 @@ export function RemoteImage({
   accessibilityLabel,
   iconSize = 30,
   resizeMode = 'cover',
+  backgroundColor = '#F4F2EE',
 }: RemoteImageProps) {
   const [status, setStatus] = useState<ImageStatus>(
     uri?.trim() ? 'loading' : 'error',
@@ -55,7 +57,7 @@ export function RemoteImage({
         style,
         styles.container,
         {
-          backgroundColor: '#F4F2EE',
+          backgroundColor,
           borderRadius: flattenedStyle?.borderRadius,
         },
       ]}

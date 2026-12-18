@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { ProgressLog } from '../../../types';
 import { RemoteImage } from '../../../shared/components/RemoteImage';
+import { PhotoViewerModal } from '../../../shared/components/PhotoViewerModal';
 import { colors, spacing } from '../../../shared/ui/theme';
 
 interface ProgressLogCardProps {
@@ -10,22 +12,33 @@ interface ProgressLogCardProps {
 }
 
 export function ProgressLogCard({ log, onEdit }: ProgressLogCardProps) {
+  const [viewerVisible, setViewerVisible] = useState(false);
+  const logDate = new Date(log.logged_at).toLocaleString(undefined, {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  const hasPhoto = Boolean(log.photo_url?.trim());
+
   return (
     <View style={styles.card}>
-      <RemoteImage
-        iconSize={24}
-        style={styles.photo}
-        uri={log.photo_url}
-      />
+      <Pressable
+        accessibilityRole="button"
+        disabled={!hasPhoto}
+        onPress={() => setViewerVisible(true)}
+        style={styles.photoPressable}
+      >
+        <RemoteImage
+          iconSize={24}
+          style={styles.photo}
+          uri={log.photo_url}
+        />
+      </Pressable>
       <View style={styles.details}>
         <Text style={styles.date}>
-          {new Date(log.logged_at).toLocaleString(undefined, {
-            month: 'long',
-            day: 'numeric',
-            year: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-          })}
+          {logDate}
         </Text>
         <Text style={styles.percentage}>{log.progress_percentage}% update</Text>
         {log.notes ? (
@@ -48,6 +61,14 @@ export function ProgressLogCard({ log, onEdit }: ProgressLogCardProps) {
           </Pressable>
         ) : null}
       </View>
+      {hasPhoto ? (
+        <PhotoViewerModal
+          caption={logDate}
+          onClose={() => setViewerVisible(false)}
+          uri={log.photo_url}
+          visible={viewerVisible}
+        />
+      ) : null}
     </View>
   );
 }
@@ -62,6 +83,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 16,
     gap: spacing.md,
+  },
+  photoPressable: {
+    width: 74,
+    height: 88,
   },
   photo: {
     width: 74,

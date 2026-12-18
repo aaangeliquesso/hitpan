@@ -18,6 +18,7 @@ interface ProductCardProps {
   onLongPress: () => void;
   selectionMode: boolean;
   selected: boolean;
+  onPhotoPress?: (uri: string) => void;
 }
 
 export function ProductCard({
@@ -27,6 +28,7 @@ export function ProductCard({
   onLongPress,
   selectionMode,
   selected,
+  onPhotoPress,
 }: ProductCardProps) {
   const progressPercentage = getCurrentProgressPercentage(
     item,
@@ -60,7 +62,15 @@ export function ProductCard({
       ]}
     >
       <View style={styles.main}>
-        <View style={styles.imageContainer}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!imageUrl?.trim()}
+          onPress={(event) => {
+            event.stopPropagation();
+            if (imageUrl?.trim()) onPhotoPress?.(imageUrl);
+          }}
+          style={styles.imageContainer}
+        >
           <RemoteImage
             accessibilityLabel={`${item.name} product photo`}
             iconSize={28}
@@ -79,7 +89,7 @@ export function ProductCard({
               ) : null}
             </View>
           ) : null}
-        </View>
+        </Pressable>
 
         <View style={styles.details}>
           <Text numberOfLines={1} style={styles.name}>
