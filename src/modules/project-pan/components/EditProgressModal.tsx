@@ -79,6 +79,7 @@ export function EditProgressModal({
         style={styles.overlay}
       >
         <SafeAreaView edges={['bottom']} style={styles.sheet}>
+          <View style={styles.handle} />
           <View style={styles.header}>
             <View style={styles.headerText}>
               <Text style={styles.title}>Correct progress</Text>
@@ -100,15 +101,7 @@ export function EditProgressModal({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.description}>
-              Update the latest percentage. Its photo, notes, and date will be
-              kept.
-            </Text>
             <View style={styles.progressSection}>
-              <View style={styles.progressHeading}>
-                <Text style={styles.label}>Correct percentage</Text>
-                <Text style={styles.progressValue}>{progress}%</Text>
-              </View>
               <ProgressInput
                 accessibilityLabel="Correct progress percentage"
                 control={form.control}
@@ -125,16 +118,12 @@ export function EditProgressModal({
               <Pressable
                 accessibilityRole="button"
                 disabled={saving}
-                onPress={onClose}
-                style={[styles.actionButton, styles.cancelButton]}
-              >
-                <Text style={styles.cancelText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={saving}
                 onPress={() => void submit()}
-                style={[styles.actionButton, styles.saveButton]}
+                style={[
+                  styles.actionButton,
+                  styles.saveButton,
+                  saving && styles.saveButtonDisabled,
+                ]}
               >
                 {saving ? (
                   <ActivityIndicator color={colors.backgroundPrimary} />
@@ -157,13 +146,20 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(18, 18, 18, 0.45)',
   },
   sheet: {
-    maxHeight: '90%',
-    paddingTop: spacing.lg,
+    paddingTop: spacing.sm,
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.lg,
     backgroundColor: colors.backgroundPrimary,
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    marginBottom: spacing.md,
+    borderRadius: 2,
+    backgroundColor: colors.border,
   },
   header: {
     flexDirection: 'row',
@@ -193,29 +189,10 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: colors.backgroundSecondary,
   },
-  description: {
-    marginBottom: spacing.md,
-    color: colors.mutedText,
-    fontSize: 13,
-    lineHeight: 19,
-  },
   progressSection: {
-    gap: spacing.sm,
-  },
-  progressHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  label: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  progressValue: {
-    color: colors.brand,
-    fontSize: 16,
-    fontWeight: '700',
+    paddingVertical: spacing.md,
+    borderRadius: 18,
+    backgroundColor: colors.backgroundSecondary,
   },
   error: {
     marginTop: spacing.md,
@@ -223,27 +200,19 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   actions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
     marginTop: spacing.lg,
   },
   actionButton: {
-    flex: 1,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 14,
   },
-  cancelButton: {
-    backgroundColor: colors.backgroundSecondary,
-  },
-  cancelText: {
-    color: colors.textPrimary,
-    fontSize: 14,
-    fontWeight: '600',
-  },
   saveButton: {
     backgroundColor: colors.brand,
+  },
+  saveButtonDisabled: {
+    opacity: 0.7,
   },
   saveText: {
     color: colors.backgroundPrimary,
