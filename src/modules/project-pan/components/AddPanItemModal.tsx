@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Dimensions,
-  Keyboard,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -17,7 +16,6 @@ import {
 } from 'react-native';
 import {
   SafeAreaView,
-  useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ConfirmationModal } from '../../../shared/components/ConfirmationModal';
@@ -134,6 +132,15 @@ function isSelectableDate(value: string): boolean {
   return isValidDate(value) && value <= getToday();
 }
 
+function getDaysInMonth(year: number, month: number): number {
+  if (month < 1 || month > 12) return 31;
+  if (month === 2) {
+    const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    return leapYear ? 29 : 28;
+  }
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
 export function AddPanItemModal({
   visible,
   onClose,
@@ -141,7 +148,6 @@ export function AddPanItemModal({
   customCategories = [],
   initialItem,
 }: AddPanItemModalProps) {
-  const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
   const [variant, setVariant] = useState('');
@@ -158,7 +164,6 @@ export function AddPanItemModal({
   const [dateMonth, setDateMonth] = useState(() => getToday().slice(5, 7));
   const [dateDay, setDateDay] = useState(() => getToday().slice(8, 10));
   const [saving, setSaving] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [priceInputFocused, setPriceInputFocused] = useState(false);
   const [customCategoryInputFocused, setCustomCategoryInputFocused] =
     useState(false);
@@ -174,24 +179,6 @@ export function AddPanItemModal({
     category?: string;
     price?: string;
   }>({});
-
-  useEffect(() => {
-    const showEvent =
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent =
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const showSubscription = Keyboard.addListener(showEvent, (event) => {
-      setKeyboardHeight(event.endCoordinates.height);
-    });
-    const hideSubscription = Keyboard.addListener(hideEvent, () => {
-      setKeyboardHeight(0);
-    });
-
-    return () => {
-      showSubscription.remove();
-      hideSubscription.remove();
-    };
-  }, []);
 
   function resetForm(item?: VanityItem) {
     const acquiredDate = item?.acquired_on.slice(0, 10) ?? getToday();
@@ -237,14 +224,65 @@ export function AddPanItemModal({
 
   function changeDatePart(part: 'year' | 'month' | 'day', value: string) {
     const digits = value.replace(/\D/g, '');
+    const currentYear = new Date().getFullYear();
     const limits = { year: 4, month: 2, day: 2 };
-    const nextValue = digits.slice(0, limits[part]);
+    let limitedDigits = digits.slice(0, limits[part]);
+
+    if (limitedDigits === '') {
+      const nextParts = {
+        year: dateYear,
+        month: dateMonth,
+        day: dateDay,
+        [part]: '',
+      };
+      setDateYear(nextParts.year);
+      setDateMonth(nextParts.month);
+      setDateDay(nextParts.day);
+      return;
+    }
+
+    let numericValue = Number(limitedDigits);
+    if (part === 'year') {
+      numericValue = Math.max(1, Math.min(currentYear, numericValue));
+    } else if (part === 'month') {
+      numericValue = Math.min(12, numericValue);
+      if (numericValue < 1) numericValue = 1;
+    } else {
+      const year = Number(dateYear);
+      const month = Number(dateMonth);
+      const maxDay = getDaysInMonth(year >= 1 ? year : currentYear, month);
+      numericValue = Math.min(maxDay, Math.max(1, numericValue));
+    }
+
+    let nextValue = String(numericValue);
+    if (part === 'month' || part === 'day') {
+      nextValue = nextValue.padStart(limitedDigits.length === 2 ? 2 : 1, '0');
+    }
+    if (part === 'year') {
+      nextValue = String(numericValue).slice(0, 4);
+    }
     const nextParts = {
       year: dateYear,
       month: dateMonth,
       day: dateDay,
       [part]: nextValue,
     };
+    if (part === 'year' || part === 'month') {
+      const nextYear = Number(nextParts.year);
+      const nextMonth = Number(nextParts.month);
+      const currentDay = Number(nextParts.day);
+      if (
+        nextYear >= 1 &&
+        nextMonth >= 1 &&
+        nextMonth <= 12 &&
+        currentDay >= 1
+      ) {
+        const maxDay = getDaysInMonth(nextYear, nextMonth);
+        if (currentDay > maxDay) {
+          nextParts.day = String(maxDay).padStart(2, '0');
+        }
+      }
+    }
     setDateYear(nextParts.year);
     setDateMonth(nextParts.month);
     setDateDay(nextParts.day);
@@ -384,11 +422,6 @@ export function AddPanItemModal({
   const hasValidDateInput =
     Boolean(dateInput) && isSelectableDate(dateInput);
   const todayValue = getToday();
-  const sheetMaxHeight = Math.max(
-    0,
-    Dimensions.get('window').height - keyboardHeight - insets.top - 24,
-  );
-
   return (
     <Modal
       animationType="slide"
@@ -403,13 +436,11 @@ export function AddPanItemModal({
       transparent
       visible={visible}
     >
-      <View style={styles.overlay}>
-        <View
-          style={[
-            styles.keyboardArea,
-            { marginBottom: keyboardHeight, maxHeight: sheetMaxHeight },
-          ]}
-        >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.overlay}
+      >
+        <View style={styles.keyboardArea}>
           <SafeAreaView edges={['bottom']} style={styles.sheet}>
             <View style={styles.heading}>
               <View>
@@ -802,15 +833,13 @@ export function AddPanItemModal({
           transparent
           visible={dateEntryVisible}
         >
-          <View style={styles.dateEntryOverlay}>
-            <View
-              style={[
-                styles.dateEntryKeyboardArea,
-                { marginBottom: keyboardHeight, maxHeight: sheetMaxHeight },
-              ]}
-            >
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={styles.dateEntryOverlay}
+          >
+            <View style={styles.dateEntryKeyboardArea}>
               <SafeAreaView
-                edges={['bottom']}
+                edges={[]}
                 style={styles.dateEntrySheet}
               >
                 <ScrollView
@@ -942,23 +971,6 @@ export function AddPanItemModal({
                         />
                       </View>
                     </View>
-                    <Text
-                      style={[
-                        styles.dateEntryHint,
-                        hasDateInput &&
-                          dateInput.length > 0 &&
-                          !hasValidDateInput &&
-                          styles.invalidDateEntryHint,
-                      ]}
-                    >
-                      {hasDateInput &&
-                      dateInput.length > 0 &&
-                      !hasValidDateInput
-                        ? isValidDate(dateInput) && dateInput > todayValue
-                          ? 'Future dates are unavailable.'
-                          : 'Check the year, month, and day.'
-                        : 'Enter the date as YYYY-MM-DD. Future dates are unavailable.'}
-                    </Text>
                   </View>
                 </ScrollView>
                 <View style={styles.dateEntryActions}>
@@ -977,7 +989,7 @@ export function AddPanItemModal({
                 </View>
               </SafeAreaView>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
         <ConfirmationModal
           confirmText="Discard"
@@ -989,7 +1001,7 @@ export function AddPanItemModal({
           variant="destructive"
           visible={cancelConfirmationVisible}
         />
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -1136,7 +1148,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     paddingTop: spacing.lg,
     paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
+    paddingBottom: 8,
     backgroundColor: colors.cream,
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
@@ -1146,7 +1158,7 @@ const styles = StyleSheet.create({
   },
   dateEntryContentContainer: {
     flexGrow: 1,
-    paddingBottom: 24,
+    paddingBottom: 8,
   },
   dateEntryModalHeader: {
     flexDirection: 'row',
@@ -1241,14 +1253,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: spacing.xs,
   },
-  invalidDateEntryHint: {
-    color: colors.error,
-    padding: spacing.xs,
-    backgroundColor: colors.errorSurface,
-    borderRadius: 6,
-  },
   dateEntryActions: {
     marginTop: spacing.xs,
+    marginBottom: 8,
     flexShrink: 0,
   },
   dateEntryAction: {
