@@ -229,14 +229,6 @@ export function AddWishlistItemModal({
               <Pressable
                 accessibilityRole="button"
                 disabled={saving}
-                onPress={cancelForm}
-                style={[styles.actionButton, styles.cancelButton]}
-              >
-                <Text style={styles.cancelText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={saving}
                 onPress={() => void submit()}
                 style={[styles.actionButton, styles.saveButton]}
               >
@@ -249,7 +241,6 @@ export function AddWishlistItemModal({
             </View>
           </ScrollView>
           <ConfirmationModal
-            cancelText="Keep Editing"
             confirmText="Discard"
             loading={saving}
             message="Your unsaved entries will be lost."
@@ -393,8 +384,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   actions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
     marginTop: spacing.lg,
   },
   actionButton: {
@@ -404,17 +393,7 @@ const styles = StyleSheet.create({
     borderRadius: 13,
   },
   saveButton: {
-    flex: 1,
     backgroundColor: colors.brand,
-  },
-  cancelButton: {
-    width: 84,
-    backgroundColor: colors.neutralSurface,
-  },
-  cancelText: {
-    color: colors.neutralIcon,
-    fontSize: 13,
-    fontWeight: '600',
   },
   saveText: {
     color: colors.backgroundPrimary,

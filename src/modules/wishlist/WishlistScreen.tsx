@@ -571,7 +571,6 @@ export default function WishlistScreen() {
         monthsError={monthsError}
       />
       <ConfirmationModal
-        cancelText="Keep"
         confirmText="Delete"
         loading={bulkDeleting}
         message="Selected items will be permanently removed from your wishlist."

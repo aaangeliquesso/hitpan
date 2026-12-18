@@ -502,14 +502,6 @@ export default function ProductDetailsScreen() {
               <Pressable
                 accessibilityRole="button"
                 disabled={savingRating}
-                onPress={closeRatingModal}
-                style={[styles.ratingModalAction, styles.ratingCancelButton]}
-              >
-                <Text style={styles.ratingCancelText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                disabled={savingRating}
                 onPress={() => void saveRating()}
                 style={[
                   styles.ratingModalAction,
@@ -557,7 +549,6 @@ export default function ProductDetailsScreen() {
         visible={editVisible}
       />
       <ConfirmationModal
-        cancelText="Keep product"
         confirmText="Delete product"
         loading={deleting}
         message={
@@ -803,24 +794,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   ratingModalActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
     marginTop: spacing.lg,
   },
   ratingModalAction: {
-    flex: 1,
     minHeight: 46,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
-  },
-  ratingCancelButton: {
-    backgroundColor: colors.neutralSurface,
-  },
-  ratingCancelText: {
-    color: colors.neutralIcon,
-    fontSize: 14,
-    fontWeight: '700',
   },
   ratingSaveButton: {
     backgroundColor: colors.brand,

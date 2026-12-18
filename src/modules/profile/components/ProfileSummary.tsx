@@ -258,9 +258,6 @@ export function ProfileSummary({
               {bioDraft.length}/{BIO_MAX_LENGTH}
             </Text>
             <View style={styles.modalActions}>
-              <Pressable onPress={() => setEditVisible(false)} style={styles.modalCancel}>
-                <Text>Cancel</Text>
-              </Pressable>
               <Pressable
                 disabled={savingProfile || !displayNameDraft.trim()}
                 onPress={() => void saveProfile()}
@@ -444,10 +441,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginBottom: spacing.sm,
   },
-  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
-  modalCancel: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  modalActions: { width: '100%' },
   modalSave: {
-    minWidth: 72,
+    width: '100%',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,

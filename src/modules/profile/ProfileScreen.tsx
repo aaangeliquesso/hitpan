@@ -251,7 +251,6 @@ export default function ProfileScreen() {
         </ScrollView>
       </SafeAreaView>
       <ConfirmationModal
-        cancelText="Go Back"
         confirmText="Log Out"
         loading={signingOut}
         message="Are you sure you want to log out?"
@@ -265,7 +264,6 @@ export default function ProfileScreen() {
         visible={logoutConfirmationVisible}
       />
       <ConfirmationModal
-        cancelText="Keep Account"
         confirmText="Delete"
         loading={deletingAccount}
         message="Deleting your account is irreversible. Your Project Pan and Wishlist records, progress photos, and profile data will be permanently deleted."
@@ -276,7 +274,6 @@ export default function ProfileScreen() {
         visible={deleteConfirmationVisible}
       />
       <ConfirmationModal
-        cancelText="Cancel"
         confirmText="Send Email"
         loading={sendingPasswordReset}
         message="Send a password reset link to the email address on this account?"

@@ -637,13 +637,6 @@ export function AddPanItemModal({
               ) : null}
               <View style={styles.actions}>
                 <Pressable
-                  disabled={saving}
-                  onPress={cancelForm}
-                  style={[styles.actionButton, styles.dismissButton]}
-                >
-                  <Text style={styles.dismissText}>Cancel</Text>
-                </Pressable>
-                <Pressable
                   accessibilityRole="button"
                   disabled={saving}
                   onPress={() => void submit()}
@@ -971,16 +964,6 @@ export function AddPanItemModal({
                 <View style={styles.dateEntryActions}>
                   <Pressable
                     accessibilityRole="button"
-                    onPress={cancelDateEntry}
-                    style={[
-                      styles.dateEntryAction,
-                      styles.cancelDateAction,
-                    ]}
-                  >
-                    <Text style={styles.cancelDateText}>Cancel</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
                     disabled={!hasValidDateInput}
                     onPress={confirmDateEntry}
                     style={[
@@ -997,7 +980,6 @@ export function AddPanItemModal({
           </View>
         </Modal>
         <ConfirmationModal
-          cancelText="Keep Editing"
           confirmText="Discard"
           loading={saving}
           message="Your unsaved entries will be lost."
@@ -1266,25 +1248,14 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   dateEntryActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
     marginTop: spacing.xs,
     flexShrink: 0,
   },
   dateEntryAction: {
-    flex: 1,
     minHeight: 46,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
-  },
-  cancelDateAction: {
-    backgroundColor: colors.neutralSurface,
-  },
-  cancelDateText: {
-    color: colors.neutralIcon,
-    fontSize: 14,
-    fontWeight: '700',
   },
   confirmDateAction: {
     backgroundColor: colors.brand,
@@ -1450,28 +1421,15 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   actions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
     marginTop: spacing.xs,
   },
   actionButton: {
     minHeight: 44,
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 14,
   },
-  dismissButton: {
-    flex: 1,
-    backgroundColor: colors.neutralSurface,
-  },
-  dismissText: {
-    color: colors.neutralIcon,
-    fontSize: 14,
-    fontWeight: '700',
-  },
   saveButton: {
-    flex: 3,
     backgroundColor: colors.brand,
   },
   saveText: {

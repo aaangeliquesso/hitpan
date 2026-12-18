@@ -403,14 +403,6 @@ export function LogProgressModal({
                 <Pressable
                   accessibilityRole="button"
                   disabled={saving}
-                  onPress={cancelForm}
-                  style={[styles.actionButton, styles.cancelButton]}
-                >
-                  <Text style={styles.cancelText}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={saving}
                   onPress={() => void submit()}
                   style={[
                     styles.actionButton,
@@ -429,7 +421,6 @@ export function LogProgressModal({
           </SafeAreaView>
         </View>
         <ConfirmationModal
-          cancelText="Keep editing"
           confirmText="Discard"
           loading={saving}
           message="Your progress update will be lost."
@@ -440,7 +431,6 @@ export function LogProgressModal({
           visible={cancelConfirmationVisible}
         />
         <ConfirmationModal
-          cancelText="Keep editing"
           confirmText="Finish product"
           loading={saving}
           message={`This marks ${itemName} as finished. If 100% was entered by mistake, you can correct the latest progress entry.`}
@@ -631,8 +621,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   actions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
     marginTop: spacing.xs,
   },
   actionButton: {
@@ -642,18 +630,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 12,
   },
-  cancelButton: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.warmWhite,
-  },
-  cancelText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
   saveButton: {
-    flex: 3,
     backgroundColor: colors.brand,
   },
   saveText: {

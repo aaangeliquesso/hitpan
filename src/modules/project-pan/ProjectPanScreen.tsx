@@ -849,7 +849,6 @@ export default function ProjectPanScreen() {
         visible={addModalVisible}
       />
       <ConfirmationModal
-        cancelText="Keep"
         confirmText="Delete"
         loading={bulkDeleting}
         message="Selected items will be permanently removed from your Project Pan."
