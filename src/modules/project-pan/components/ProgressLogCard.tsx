@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { ProgressLog } from '../../../types';
 import { RemoteImage } from '../../../shared/components/RemoteImage';
@@ -9,10 +9,23 @@ import { colors, spacing } from '../../../shared/ui/theme';
 interface ProgressLogCardProps {
   log: ProgressLog;
   onEdit?: () => void;
+  onDelete?: () => Promise<void>;
 }
 
-export function ProgressLogCard({ log, onEdit }: ProgressLogCardProps) {
+const DELETE_WINDOW_MS = 15 * 60 * 1000;
+
+export function ProgressLogCard({
+  log,
+  onEdit,
+  onDelete,
+}: ProgressLogCardProps) {
   const [viewerVisible, setViewerVisible] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const [deleting, setDeleting] = useState(false);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30 * 1000);
+    return () => clearInterval(timer);
+  }, []);
   const logDate = new Date(log.logged_at).toLocaleString(undefined, {
     month: 'long',
     day: 'numeric',
@@ -21,6 +34,38 @@ export function ProgressLogCard({ log, onEdit }: ProgressLogCardProps) {
     minute: '2-digit',
   });
   const hasPhoto = Boolean(log.photo_url?.trim());
+  const elapsedMs = now - Date.parse(log.logged_at);
+  const canDelete =
+    onDelete &&
+    Number.isFinite(elapsedMs) &&
+    elapsedMs >= 0 &&
+    elapsedMs <= DELETE_WINDOW_MS;
+
+  function confirmDelete() {
+    if (!canDelete || deleting) return;
+    Alert.alert(
+      'Delete progress?',
+      'This progress entry will be permanently removed.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            setDeleting(true);
+            void onDelete()
+              .catch((cause) => {
+                Alert.alert(
+                  'Progress not deleted',
+                  cause instanceof Error ? cause.message : 'Please try again.',
+                );
+              })
+              .finally(() => setDeleting(false));
+          },
+        },
+      ],
+    );
+  }
 
   return (
     <View style={styles.card}>
@@ -58,6 +103,23 @@ export function ProgressLogCard({ log, onEdit }: ProgressLogCardProps) {
           >
             <Ionicons color={colors.brand} name="create-outline" size={15} />
             <Text style={styles.editButtonText}>Correct progress</Text>
+          </Pressable>
+        ) : null}
+        {canDelete ? (
+          <Pressable
+            accessibilityLabel="Delete recent progress entry"
+            accessibilityRole="button"
+            disabled={deleting}
+            onPress={confirmDelete}
+            style={({ pressed }) => [
+              styles.deleteButton,
+              pressed && styles.deleteButtonPressed,
+            ]}
+          >
+            <Ionicons color={colors.error} name="trash-outline" size={15} />
+            <Text style={styles.deleteButtonText}>
+              {deleting ? 'Deleting...' : 'Delete'}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -124,6 +186,21 @@ const styles = StyleSheet.create({
   },
   editButtonText: {
     color: colors.brand,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  deleteButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  deleteButtonPressed: {
+    opacity: 0.65,
+  },
+  deleteButtonText: {
+    color: colors.error,
     fontSize: 12,
     fontWeight: '700',
   },

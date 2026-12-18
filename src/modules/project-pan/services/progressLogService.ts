@@ -207,3 +207,69 @@ export async function updateProgressLogPercentage(
     throw new Error('This progress entry could not be found or updated.');
   }
 }
+
+export async function deleteProgressLog(
+  progressLogId: string,
+  vanityItemId: string,
+): Promise<void> {
+  const userId = await getAuthenticatedUserId(
+    'Sign in before deleting a progress log.',
+  );
+  const { data: log, error: logError } = await supabase
+    .from('progress_logs')
+    .select('id, logged_at, photo_url')
+    .eq('id', progressLogId)
+    .eq('vanity_item_id', vanityItemId)
+    .eq('user_id', userId)
+    .maybeSingle<{
+      id: string;
+      logged_at: string;
+      photo_url: string | null;
+    }>();
+
+  if (logError) {
+    throw logError;
+  }
+  if (!log) {
+    throw new Error('This progress entry could not be found.');
+  }
+
+  const elapsedMs = Date.now() - Date.parse(log.logged_at);
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0 || elapsedMs > 15 * 60 * 1000) {
+    throw new Error('Progress entries can only be deleted within 15 minutes.');
+  }
+
+  const { error: deleteError } = await supabase
+    .from('progress_logs')
+    .delete()
+    .eq('id', progressLogId)
+    .eq('vanity_item_id', vanityItemId)
+    .eq('user_id', userId);
+
+  if (deleteError) {
+    throw deleteError;
+  }
+
+  if (!log.photo_url) return;
+
+  let objectPath = log.photo_url;
+  if (/^https?:\/\//i.test(objectPath)) {
+    const url = new URL(objectPath);
+    const match = url.pathname.match(
+      /\/storage\/v1\/object\/(?:public|sign)\/progress-photos\/(.+)$/,
+    );
+    if (match) {
+      objectPath = decodeURIComponent(match[1]);
+    }
+  }
+
+  const { error: storageError } = await supabase.storage
+    .from(PROGRESS_PHOTOS_BUCKET)
+    .remove([objectPath]);
+
+  if (storageError) {
+    throw new Error(
+      `The progress entry was deleted, but its photo could not be removed: ${storageError.message}`,
+    );
+  }
+}

@@ -34,6 +34,7 @@ import {
 } from '../../src/modules/project-pan/services/panService';
 import {
   createProgressLog,
+  deleteProgressLog,
   updateProgressLogPercentage,
 } from '../../src/modules/project-pan/services/progressLogService';
 import {
@@ -162,6 +163,11 @@ export default function ProductDetailsScreen() {
       progressLogToEdit.vanity_item_id,
       progressPercentage,
     );
+    await refreshLogs();
+  }
+
+  async function handleDeleteProgressLog(log: ProgressLog) {
+    await deleteProgressLog(log.id, log.vanity_item_id);
     await refreshLogs();
   }
 
@@ -424,6 +430,7 @@ export default function ProductDetailsScreen() {
                   <ProgressLogCard
                     key={log.id}
                     log={log}
+                    onDelete={() => handleDeleteProgressLog(log)}
                     onEdit={
                       index === 0 ? () => setProgressLogToEdit(log) : undefined
                     }
