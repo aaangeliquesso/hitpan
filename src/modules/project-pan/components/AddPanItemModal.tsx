@@ -1401,16 +1401,17 @@ const styles = StyleSheet.create({
     borderRadius: 11,
   },
   selectedChoice: {
-    backgroundColor: colors.brandSurface,
-    borderColor: colors.brand,
+    backgroundColor: '#F2F3F5',
+    borderColor: '#9CA3AF',
+    borderWidth: 1,
   },
   choiceText: {
-    color: colors.mutedText,
+    color: '#6B7280',
     fontSize: 13,
     fontWeight: '600',
   },
   selectedChoiceText: {
-    color: colors.brand,
+    color: '#111827',
   },
   error: {
     color: colors.error,

@@ -68,10 +68,17 @@ function ProgressInputControls({
           style={({ pressed }) => [
             styles.stepper,
             (disabled || progress === 0) && styles.stepperDisabled,
-            pressed && styles.pressed,
+            pressed && !(disabled || progress === 0) && styles.stepperPressed,
           ]}
         >
-          <Text style={styles.stepperText}>−</Text>
+          <Text
+            style={[
+              styles.stepperText,
+              (disabled || progress === 0) && styles.stepperTextDisabled,
+            ]}
+          >
+            −
+          </Text>
         </Pressable>
         <View
           style={[
@@ -118,10 +125,17 @@ function ProgressInputControls({
           style={({ pressed }) => [
             styles.stepper,
             (disabled || progress === 100) && styles.stepperDisabled,
-            pressed && styles.pressed,
+            pressed && !(disabled || progress === 100) && styles.stepperPressed,
           ]}
         >
-          <Text style={styles.stepperText}>+</Text>
+          <Text
+            style={[
+              styles.stepperText,
+              (disabled || progress === 100) && styles.stepperTextDisabled,
+            ]}
+          >
+            +
+          </Text>
         </Pressable>
       </View>
       <View style={styles.presets}>
@@ -196,16 +210,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
-    backgroundColor: colors.brand,
+    borderWidth: 1,
+    borderColor: '#E2E5E9',
+    backgroundColor: '#F2F3F5',
   },
   stepperDisabled: {
-    backgroundColor: colors.border,
+    borderColor: '#E2E5E9',
+    backgroundColor: '#F9FAFB',
+  },
+  stepperPressed: {
+    backgroundColor: '#E5E7EB',
   },
   stepperText: {
-    color: colors.backgroundPrimary,
+    color: '#374151',
     fontSize: 24,
     fontWeight: '700',
     lineHeight: 28,
+  },
+  stepperTextDisabled: {
+    color: '#D1D5DB',
   },
   inputContainer: {
     minWidth: 92,
@@ -220,7 +243,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.backgroundPrimary,
   },
   inputFocused: {
-    borderColor: colors.brand,
+    borderColor: '#374151',
     borderWidth: 2,
   },
   inputDisabled: {
@@ -229,14 +252,14 @@ const styles = StyleSheet.create({
   input: {
     minWidth: 42,
     padding: 0,
-    color: colors.brand,
+    color: '#111827',
     fontSize: 20,
     fontWeight: '700',
     textAlign: 'right',
   },
   percentSign: {
     marginLeft: 2,
-    color: colors.brand,
+    color: '#111827',
     fontSize: 16,
     fontWeight: '700',
   },
@@ -251,21 +274,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#E2E5E9',
     borderRadius: 18,
-    backgroundColor: colors.backgroundPrimary,
+    backgroundColor: '#F9FAFB',
   },
   presetSelected: {
-    borderColor: colors.brand,
-    backgroundColor: colors.brand,
+    borderWidth: 1.5,
+    borderColor: '#374151',
+    backgroundColor: '#E5E7EB',
   },
   presetText: {
-    color: colors.textSecondary,
+    color: '#6B7280',
     fontSize: 12,
     fontWeight: '600',
   },
   presetTextSelected: {
-    color: colors.backgroundPrimary,
+    color: '#111827',
   },
   pressed: {
     opacity: 0.75,
