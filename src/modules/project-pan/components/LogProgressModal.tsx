@@ -374,7 +374,7 @@ export function LogProgressModal({
                 <Text style={styles.label}>Notes (optional)</Text>
                 <TextInput
                   editable={!saving}
-                  maxLength={500}
+                  maxLength={100}
                   multiline
                   onBlur={() => setNotesFocused(false)}
                   onChangeText={setNotes}
@@ -388,6 +388,9 @@ export function LogProgressModal({
                   textAlignVertical="top"
                   value={notes}
                 />
+                <Text style={styles.characterCount}>
+                  {notes.length}/100
+                </Text>
               </View>
 
               {error ? (
@@ -613,6 +616,12 @@ const styles = StyleSheet.create({
   },
   notesInputFocused: {
     borderColor: colors.textPrimary,
+  },
+  characterCount: {
+    alignSelf: 'flex-end',
+    color: '#777777',
+    fontSize: 11,
+    marginBottom: spacing.sm,
   },
   error: {
     color: colors.error,
