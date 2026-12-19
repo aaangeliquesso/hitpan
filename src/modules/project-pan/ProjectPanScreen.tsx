@@ -33,6 +33,7 @@ import {
   getCurrentProgressPercentage,
   isPanItemFinished,
 } from './progress';
+import { getActivePurchase, isPurchaseFinished } from './purchaseState';
 import type { VanityItem } from '../../types';
 
 type StatusFilter = 'all' | 'in_progress' | 'finished';
@@ -97,6 +98,11 @@ function matchesStatusFilter(
   status: StatusFilter,
 ): boolean {
   if (status === 'all') return true;
+
+  if (item.purchases?.length) {
+    const finished = isPurchaseFinished(item);
+    return status === 'finished' ? finished : !finished;
+  }
 
   const progress = getCurrentProgressPercentage(item, item.progress_logs?.[0]);
   return status === 'finished' ? progress === 100 : progress < 100;
@@ -281,13 +287,15 @@ export default function ProjectPanScreen() {
   }
 
   const productSections = useMemo(() => {
-    const activeItems = filteredItems.filter(
-      (item) =>
-        getCurrentProgressPercentage(item, item.progress_logs?.[0]) < 100,
+    const activeItems = filteredItems.filter((item) =>
+      item.purchases?.length
+        ? !isPurchaseFinished(item)
+        : getCurrentProgressPercentage(item, item.progress_logs?.[0]) < 100,
     );
-    const finishedItems = filteredItems.filter(
-      (item) =>
-        getCurrentProgressPercentage(item, item.progress_logs?.[0]) === 100,
+    const finishedItems = filteredItems.filter((item) =>
+      item.purchases?.length
+        ? isPurchaseFinished(item)
+        : getCurrentProgressPercentage(item, item.progress_logs?.[0]) === 100,
     );
 
     return [
@@ -498,27 +506,38 @@ export default function ProjectPanScreen() {
             tintColor={colors.brand}
           />
         }
-        renderItem={({ item }) => (
-          <ProductCard
-            imageUrl={
-              item.progress_logs?.[0]?.photo_url ?? item.image_url ?? undefined
-            }
-            item={item}
-            onPhotoPress={(uri) =>
-              setPhotoViewer({ uri, caption: item.name })
-            }
-            onLongPress={() => startSelection(item.id)}
-            onPress={() => {
-              if (isSelectionMode) {
-                toggleSelection(item.id);
-              } else {
-                openDetails(item);
+        renderItem={({ item }) => {
+          const activePurchase = getActivePurchase(item);
+          const activePurchaseLogs = item.progress_logs?.filter((log) =>
+            activePurchase?.id === 'purchase-1'
+              ? log.purchase_id == null || log.purchase_id === 'purchase-1'
+              : log.purchase_id === activePurchase?.id,
+          );
+          return (
+            <ProductCard
+              imageUrl={
+                activePurchaseLogs?.[0]?.photo_url ??
+                item.progress_logs?.[0]?.photo_url ??
+                item.image_url ??
+                undefined
               }
-            }}
-            selected={selectedIds.has(item.id)}
-            selectionMode={isSelectionMode}
-          />
-        )}
+              item={item}
+              onPhotoPress={(uri) =>
+                setPhotoViewer({ uri, caption: item.name })
+              }
+              onLongPress={() => startSelection(item.id)}
+              onPress={() => {
+                if (isSelectionMode) {
+                  toggleSelection(item.id);
+                } else {
+                  openDetails(item);
+                }
+              }}
+              selected={selectedIds.has(item.id)}
+              selectionMode={isSelectionMode}
+            />
+          );
+        }}
         renderSectionHeader={({ section }) => (
           <View style={styles.divider}>
             <View style={styles.dividerLine} />

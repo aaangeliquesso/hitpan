@@ -25,7 +25,9 @@ export async function getPanItems(): Promise<VanityItem[]> {
   const userId = await getAuthenticatedUserId('Sign in to view your products.');
   const { data, error } = await supabase
     .from('vanity_items')
-    .select('*, progress_logs(photo_url, logged_at, progress_percentage)')
+    .select(
+      '*, progress_logs(photo_url, logged_at, progress_percentage, purchase_id)',
+    )
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .order('logged_at', {
@@ -40,19 +42,28 @@ export async function getPanItems(): Promise<VanityItem[]> {
   }
 
   return Promise.all(
-    data.map(async (item) => ({
-      ...item,
-      progress_logs: item.progress_logs
+    data.map(async (item) => {
+      const progressLogs = item.progress_logs
         ? await Promise.all(
-            item.progress_logs.map(async (log) => ({
-              ...log,
-              photo_url: log.photo_url
-                ? await getSignedProgressPhotoUrl(log.photo_url)
-                : null,
-            })),
+            [...item.progress_logs]
+              .sort(
+                (left, right) =>
+                  Date.parse(right.logged_at) - Date.parse(left.logged_at),
+              )
+              .map(async (log) => ({
+                ...log,
+                photo_url: log.photo_url
+                  ? await getSignedProgressPhotoUrl(log.photo_url)
+                  : null,
+              })),
           )
-        : undefined,
-    })),
+        : undefined;
+
+      return {
+        ...item,
+        progress_logs: progressLogs,
+      };
+    }),
   );
 }
 
@@ -271,9 +282,26 @@ export async function updatePanItemPurchases(
   const userId = await getAuthenticatedUserId(
     'Sign in before updating a product.',
   );
+  const activePurchase =
+    purchases
+      .filter((purchase) => purchase.status !== 'finished')
+      .sort((left, right) => right.purchaseNumber - left.purchaseNumber)[0] ??
+    [...purchases].sort(
+      (left, right) => right.purchaseNumber - left.purchaseNumber,
+    )[0];
+  const activeProgress =
+    typeof activePurchase?.progress === 'number'
+      ? activePurchase.progress
+      : activePurchase?.status === 'finished'
+        ? 100
+        : 0;
   const { data, error } = await supabase
     .from('vanity_items')
-    .update({ purchases })
+    .update({
+      purchases,
+      status: activePurchase?.status === 'finished' ? 'finished' : 'active',
+      current_progress: activeProgress,
+    })
     .eq('id', id)
     .eq('user_id', userId)
     .select('*')

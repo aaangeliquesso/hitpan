@@ -70,6 +70,33 @@ update public.progress_logs
 set purchase_id = 'purchase-1'
 where purchase_id is null;
 
+-- Quick backfill for legacy rows: purchase_id NULL represents #1.
+-- Run this separately if your progress_logs table predates the app migration.
+update public.progress_logs
+set purchase_id = 'purchase-1'
+where purchase_id is null;
+
+-- Keep purchase-level progress available for clients that read purchases.
+update public.vanity_items
+set purchases = (
+  select coalesce(
+    jsonb_agg(
+      purchase
+      || jsonb_build_object(
+        'progress',
+        case
+          when coalesce(purchase->>'status', 'in_progress') = 'finished' then 100
+          else coalesce((purchase->>'progress')::integer, 0)
+        end
+      )
+      order by (purchase->>'purchaseNumber')::integer
+    ),
+    '[]'::jsonb
+  )
+  from jsonb_array_elements(coalesce(purchases, '[]'::jsonb)) as purchase
+)
+where purchases is not null and purchases <> '[]'::jsonb;
+
 -- Existing app tables remain RLS-protected; these statements make the
 -- policies safe to re-run if the secure-data migration was not applied.
 alter table public.vanity_items enable row level security;

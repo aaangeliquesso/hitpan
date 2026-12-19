@@ -11,6 +11,7 @@ import {
   getCurrentProgressPercentage,
   getProgressTextColor,
 } from '../progress';
+import { getActivePurchase, getPurchaseProgress } from '../purchaseState';
 
 interface ProductCardProps {
   item: VanityItem;
@@ -31,10 +32,10 @@ export function ProductCard({
   selected,
   onPhotoPress,
 }: ProductCardProps) {
-  const progressPercentage = getCurrentProgressPercentage(
-    item,
-    item.progress_logs?.[0],
-  );
+  const activePurchase = getActivePurchase(item);
+  const progressPercentage = item.purchases?.length
+    ? getPurchaseProgress(item)
+    : getCurrentProgressPercentage(item, item.progress_logs?.[0]);
   const acquiredLabel =
     item.acquisition_type === 'gifted' ? 'Received on' : 'Bought on';
   const acquiredDate = item.date_year
@@ -110,6 +111,12 @@ export function ProductCard({
           <Text numberOfLines={1} style={styles.acquired}>
             {acquiredLabel} {acquiredDate}
           </Text>
+          {item.purchases && item.purchases.length >= 2 ? (
+            <Text numberOfLines={1} style={styles.entryIndicator}>
+              Owned {item.purchases.length}x · #
+              {activePurchase?.purchaseNumber ?? item.purchases.length}
+            </Text>
+          ) : null}
         </View>
         <View style={styles.tags}>
           {item.acquisition_type === 'gifted' ? (
@@ -233,6 +240,16 @@ const styles = StyleSheet.create({
   acquired: {
     color: colors.mutedText,
     fontSize: 10,
+  },
+  entryIndicator: {
+    alignSelf: 'flex-start',
+    color: '#374151',
+    backgroundColor: '#F2F3F5',
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    fontSize: 10,
+    fontWeight: '700',
   },
   progressRow: {
     flexDirection: 'row',

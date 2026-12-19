@@ -20,7 +20,7 @@ export interface VanityItem {
   image_url?: string | null;
   progress_logs?: Pick<
     ProgressLog,
-    'photo_url' | 'logged_at' | 'progress_percentage'
+    'photo_url' | 'logged_at' | 'progress_percentage' | 'purchase_id'
   >[];
   created_at: string;
   updated_at: string;
@@ -37,6 +37,7 @@ export interface PurchaseEntry {
     day?: number;
   };
   status: 'in_progress' | 'finished';
+  progress?: number;
   progressLogs: ProgressLog[];
 }
 

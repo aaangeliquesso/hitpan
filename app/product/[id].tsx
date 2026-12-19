@@ -88,6 +88,7 @@ export default function ProductDetailsScreen() {
             ...(item.date_day ? { day: item.date_day } : {}),
           },
           status: item.status === 'finished' ? 'finished' : 'in_progress',
+          progress: item.status === 'finished' ? 100 : item.current_progress ?? 0,
           progressLogs: [],
         } satisfies PurchaseEntry]
       : [];
@@ -101,6 +102,7 @@ export default function ProductDetailsScreen() {
   );
   const progressPercentage =
     selectedLogs[0]?.progress_percentage ??
+    selectedPurchase?.progress ??
     (selectedPurchase?.status === 'finished' ? 100 : 0);
   const isProductFinished = progressPercentage === 100;
   const productImageUrl =
@@ -240,16 +242,24 @@ export default function ProductDetailsScreen() {
   async function saveProgress(
     input: Parameters<typeof createProgressLog>[0],
   ) {
-    await createProgressLog({
+    const createdLog = await createProgressLog({
       ...input,
       purchaseId: selectedPurchase?.id ?? 'purchase-1',
     });
     await refreshLogs();
-    if (input.progressPercentage === 100 && item) {
+    if (item) {
       const purchaseId = selectedPurchase?.id ?? 'purchase-1';
       const updatedPurchases = purchases.map((purchase) =>
         purchase.id === purchaseId
-          ? { ...purchase, status: 'finished' as const }
+          ? {
+              ...purchase,
+              progress: input.progressPercentage,
+              status:
+                input.progressPercentage >= 100
+                  ? ('finished' as const)
+                  : ('in_progress' as const),
+              progressLogs: [...(purchase.progressLogs ?? []), createdLog],
+            }
           : purchase,
       );
       const updatedItem = await updatePanItemPurchases(item.id, updatedPurchases);
@@ -268,6 +278,30 @@ export default function ProductDetailsScreen() {
       progressPercentage,
     );
     await refreshLogs();
+    if (item) {
+      const purchaseId = selectedPurchase?.id ?? 'purchase-1';
+      const updatedPurchases = purchases.map((purchase) =>
+        purchase.id === purchaseId
+          ? {
+              ...purchase,
+              progress: progressPercentage,
+              status:
+                progressPercentage >= 100
+                  ? ('finished' as const)
+                  : ('in_progress' as const),
+            }
+          : purchase,
+      );
+      const updatedItem = await updatePanItemPurchases(
+        item.id,
+        updatedPurchases,
+      );
+      setItem(
+        updatedItem.purchases
+          ? updatedItem
+          : { ...updatedItem, purchases: updatedPurchases },
+      );
+    }
   }
 
   async function handleDeleteProgressLog(log: ProgressLog) {
@@ -303,11 +337,19 @@ export default function ProductDetailsScreen() {
       price: purchaseInput.isGift ? null : purchaseInput.price,
       date: purchaseInput.date,
       status: 'in_progress',
+      progress: 0,
       progressLogs: [],
     };
     const updatedPurchases = [...purchases, purchase];
     const updatedItem = await updatePanItemPurchases(item.id, updatedPurchases);
-    setItem(updatedItem.purchases ? updatedItem : { ...updatedItem, purchases: updatedPurchases });
+    const syncedItem = updatedItem.purchases
+      ? updatedItem
+      : { ...updatedItem, purchases: updatedPurchases };
+    setItem({
+      ...syncedItem,
+      status: purchase.status === 'finished' ? 'finished' : 'active',
+      current_progress: purchase.progress ?? 0,
+    });
     setSelectedPurchaseId(purchase.id);
     setAddPurchaseVisible(false);
   }
