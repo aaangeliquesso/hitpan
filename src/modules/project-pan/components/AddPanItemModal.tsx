@@ -1115,6 +1115,7 @@ export function AddPanItemModal({
           </Pressable>
         </Modal>
         <ConfirmationModal
+          cancelText="Keep editing"
           confirmText="Discard"
           loading={saving}
           message="Your unsaved entries will be lost."

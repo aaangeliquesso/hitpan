@@ -6,7 +6,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../ui/theme';
 
 interface ConfirmationModalProps {
@@ -14,6 +13,7 @@ interface ConfirmationModalProps {
   title: string;
   message: string;
   confirmText: string;
+  cancelText?: string;
   variant?: 'destructive' | 'neutral';
   onConfirm: () => void;
   onCancel: () => void;
@@ -25,6 +25,7 @@ export function ConfirmationModal({
   title,
   message,
   confirmText,
+  cancelText,
   variant = 'neutral',
   onConfirm,
   onCancel,
@@ -39,19 +40,24 @@ export function ConfirmationModal({
     >
       <View style={styles.overlay}>
         <View accessibilityViewIsModal style={styles.card}>
-          <Pressable
-            accessibilityLabel="Close"
-            accessibilityRole="button"
-            disabled={loading}
-            hitSlop={12}
-            onPress={onCancel}
-            style={styles.closeButton}
-          >
-            <Ionicons color="#374151" name="close" size={21} />
-          </Pressable>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>
           <View style={styles.actions}>
+            {cancelText ? (
+              <Pressable
+                accessibilityRole="button"
+                disabled={loading}
+                onPress={onCancel}
+                style={({ pressed }) => [
+                  styles.button,
+                  styles.cancelButton,
+                  pressed && !loading && styles.pressed,
+                  loading && styles.disabled,
+                ]}
+              >
+                <Text style={styles.cancelText}>{cancelText}</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               disabled={loading}
@@ -96,15 +102,6 @@ const styles = StyleSheet.create({
     borderColor: '#E5E7EB',
     borderRadius: 16,
   },
-  closeButton: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   title: {
     marginBottom: 8,
     paddingRight: 32,
@@ -121,6 +118,8 @@ const styles = StyleSheet.create({
   },
   actions: {
     width: '100%',
+    flexDirection: 'row',
+    gap: 10,
   },
   button: {
     flex: 1,
@@ -134,6 +133,17 @@ const styles = StyleSheet.create({
   },
   neutralButton: {
     backgroundColor: colors.brand,
+  },
+  cancelButton: {
+    backgroundColor: '#F2F3F5',
+    borderWidth: 1,
+    borderColor: '#E2E5E9',
+  },
+  cancelText: {
+    color: '#374151',
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   confirmText: {
     color: '#FFFFFF',
