@@ -106,6 +106,33 @@ export default function ProductDetailsScreen() {
   const productImageUrl =
     selectedLogs[0]?.photo_url ?? item?.image_url ?? undefined;
 
+  function utcDateFromPartialDate(purchase?: PurchaseEntry) {
+    if (!purchase) return null;
+    const month = purchase.date.month ?? 1;
+    const day = purchase.date.day ?? 1;
+    return Date.UTC(purchase.date.year, month - 1, day);
+  }
+
+  const purchaseStartTimestamp = utcDateFromPartialDate(selectedPurchase);
+  const completionTimestamp = selectedLogs[0]?.logged_at
+    ? Date.parse(selectedLogs[0].logged_at)
+    : Date.now();
+  const isApproximateDays = Boolean(
+    selectedPurchase &&
+      (!selectedPurchase.date.month || !selectedPurchase.date.day),
+  );
+  const daysToFinish =
+    purchaseStartTimestamp !== null &&
+    Number.isFinite(completionTimestamp)
+      ? Math.max(
+          0,
+          Math.floor(
+            (completionTimestamp - purchaseStartTimestamp) /
+              (24 * 60 * 60 * 1000),
+          ),
+        )
+      : null;
+
   const purchasedCount = purchases.length;
   const giftedCount = purchases.filter((purchase) => purchase.isGift).length;
   const boughtTotal = purchases.reduce(
@@ -669,6 +696,8 @@ export default function ProductDetailsScreen() {
         visible={logProgressVisible}
       />
       <CompletionCelebrationModal
+        daysToFinish={daysToFinish}
+        isApproximateDays={isApproximateDays}
         itemName={item?.name ?? 'Product'}
         onClose={() => setCompletionCelebrationVisible(false)}
         visible={completionCelebrationVisible}

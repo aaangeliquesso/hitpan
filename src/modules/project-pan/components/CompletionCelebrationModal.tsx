@@ -10,12 +10,16 @@ import { colors, spacing } from '../../../shared/ui/theme';
 interface CompletionCelebrationModalProps {
   visible: boolean;
   itemName: string;
+  daysToFinish?: number | null;
+  isApproximateDays?: boolean;
   onClose: () => void;
 }
 
 export function CompletionCelebrationModal({
   visible,
   itemName,
+  daysToFinish,
+  isApproximateDays = false,
   onClose,
 }: CompletionCelebrationModalProps) {
   return (
@@ -31,16 +35,22 @@ export function CompletionCelebrationModal({
           <View style={styles.emojiCircle}>
             <Text style={styles.emoji}>🎉</Text>
           </View>
-          <View style={styles.confetti}>
-            <Text style={styles.confettiEmoji}>🎊</Text>
-            <Text style={styles.confettiEmoji}>✨</Text>
-            <Text style={styles.confettiEmoji}>🎊</Text>
-          </View>
           <Text style={styles.title}>Congratulations!</Text>
           <Text style={styles.product}>{itemName} is finished!</Text>
           <Text style={styles.message}>
             You reached 100% — enjoy this little win!
           </Text>
+          {typeof daysToFinish === 'number' && daysToFinish >= 0 ? (
+            <View style={styles.daysCard}>
+              <Text style={styles.daysLabel}>
+                It took you{isApproximateDays ? ' approximately' : ''}{' '}
+                <Text style={styles.daysValue}>
+                  {daysToFinish} {daysToFinish === 1 ? 'day' : 'days'}
+                </Text>{' '}
+                to finish this product.
+              </Text>
+            </View>
+          ) : null}
           <Text style={styles.correctionHint}>
             If this was a mistake, you can correct the latest entry in Progress
             history.
@@ -74,7 +84,9 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 380,
     alignItems: 'center',
-    padding: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
     borderWidth: 1,
     borderColor: colors.ratingStar,
     borderRadius: 28,
@@ -91,17 +103,8 @@ const styles = StyleSheet.create({
   emoji: {
     fontSize: 56,
   },
-  confetti: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  confettiEmoji: {
-    fontSize: 22,
-  },
   title: {
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
     color: colors.textPrimary,
     fontSize: 25,
     fontWeight: '800',
@@ -115,14 +118,36 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   message: {
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
     color: colors.textSecondary,
     fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
   },
-  correctionHint: {
+  daysCard: {
+    alignItems: 'center',
     marginTop: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.wishlistNeedSurface,
+    borderWidth: 1,
+    borderColor: colors.progressComplete,
+    borderRadius: 14,
+  },
+  daysValue: {
+    color: colors.success,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  daysLabel: {
+    color: colors.textSecondary,
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  correctionHint: {
+    marginTop: spacing.sm,
     color: colors.mutedText,
     fontSize: 12,
     lineHeight: 17,
@@ -133,7 +158,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
     borderRadius: 14,
     backgroundColor: colors.brand,
   },
