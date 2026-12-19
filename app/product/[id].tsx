@@ -30,6 +30,7 @@ import {
   deletePanItem,
   getPanItemById,
   updatePanItem,
+  updatePanItemPurchases,
   updatePanItemRating,
 } from '../../src/modules/project-pan/services/panService';
 import {
@@ -44,7 +45,9 @@ import {
 import { useProgressLogs } from '../../src/modules/project-pan/hooks/useProgressLogs';
 import type { ProgressLog, VanityItem } from '../../src/types';
 import { AddPanItemModal } from '../../src/modules/project-pan/components/AddPanItemModal';
+import { AddPurchaseModal } from '../../src/modules/project-pan/components/AddPurchaseModal';
 import { formatPartialDate } from '../../src/shared/utils/partialDate';
+import type { PurchaseEntry } from '../../src/types';
 
 export default function ProductDetailsScreen() {
   const router = useRouter();
@@ -65,24 +68,53 @@ export default function ProductDetailsScreen() {
   const [draftRating, setDraftRating] = useState(0);
   const [savingRating, setSavingRating] = useState(false);
   const [photoViewerVisible, setPhotoViewerVisible] = useState(false);
+  const [addPurchaseVisible, setAddPurchaseVisible] = useState(false);
+  const [selectedPurchaseId, setSelectedPurchaseId] = useState('purchase-1');
   const {
     logs,
     loading: logsLoading,
     error: logsError,
     refresh: refreshLogs,
   } = useProgressLogs(id);
+  const purchases = item?.purchases?.length
+    ? item.purchases
+    : item
+      ? [{
+          id: 'purchase-1',
+          purchaseNumber: 1,
+          isGift: item.acquisition_type === 'gifted',
+          price: item.acquisition_type === 'bought' ? item.price ?? null : null,
+          date: {
+            year: item.date_year ?? Number(item.acquired_on.slice(0, 4)),
+            ...(item.date_month ? { month: item.date_month } : {}),
+            ...(item.date_day ? { day: item.date_day } : {}),
+          },
+          status: item.status === 'finished' ? 'finished' : 'in_progress',
+          progressLogs: [],
+        } satisfies PurchaseEntry]
+      : [];
+  const selectedPurchase =
+    purchases.find((purchase) => purchase.id === selectedPurchaseId) ??
+    purchases[0];
+  const selectedLogs = logs.filter((log) =>
+    selectedPurchase?.id === 'purchase-1'
+      ? !log.purchase_id || log.purchase_id === 'purchase-1'
+      : log.purchase_id === selectedPurchase?.id,
+  );
   const progressPercentage = item
-    ? getCurrentProgressPercentage(item, logs[0])
+    ? getCurrentProgressPercentage(item, selectedLogs[0])
     : 0;
   const isProductFinished = progressPercentage === 100;
   const productImageUrl =
-    logs[0]?.photo_url ?? item?.image_url ?? undefined;
+    selectedLogs[0]?.photo_url ?? item?.image_url ?? undefined;
 
   const loadItem = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setItem(await getPanItemById(id));
+      const loadedItem = await getPanItemById(id);
+      setItem(loadedItem);
+      setSelectedPurchaseId(loadedItem.purchases?.[0]?.id ?? 'purchase-1');
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : 'Unable to load this product.',
@@ -150,8 +182,21 @@ export default function ProductDetailsScreen() {
   async function saveProgress(
     input: Parameters<typeof createProgressLog>[0],
   ) {
-    await createProgressLog(input);
+    await createProgressLog({
+      ...input,
+      purchaseId: selectedPurchase?.id ?? 'purchase-1',
+    });
     await refreshLogs();
+    if (input.progressPercentage === 100 && item) {
+      const purchaseId = selectedPurchase?.id ?? 'purchase-1';
+      const updatedPurchases = purchases.map((purchase) =>
+        purchase.id === purchaseId
+          ? { ...purchase, status: 'finished' as const }
+          : purchase,
+      );
+      const updatedItem = await updatePanItemPurchases(item.id, updatedPurchases);
+      setItem(updatedItem.purchases ? updatedItem : { ...updatedItem, purchases: updatedPurchases });
+    }
   }
 
   async function saveProgressCorrection(progressPercentage: number) {
@@ -181,6 +226,32 @@ export default function ProductDetailsScreen() {
 
     const updatedItem = await updatePanItem(item.id, input);
     setItem(updatedItem);
+  }
+
+  async function saveAnotherPurchase(purchaseInput: {
+    isGift: boolean;
+    price: number | null;
+    date: { year: number; month?: number; day?: number };
+  }) {
+    if (!item) return;
+    const nextNumber = purchases.reduce(
+      (maximum, purchase) => Math.max(maximum, purchase.purchaseNumber),
+      0,
+    ) + 1;
+    const purchase: PurchaseEntry = {
+      id: `purchase-${Date.now()}`,
+      purchaseNumber: nextNumber,
+      isGift: purchaseInput.isGift,
+      price: purchaseInput.isGift ? null : purchaseInput.price,
+      date: purchaseInput.date,
+      status: 'in_progress',
+      progressLogs: [],
+    };
+    const updatedPurchases = [...purchases, purchase];
+    const updatedItem = await updatePanItemPurchases(item.id, updatedPurchases);
+    setItem(updatedItem.purchases ? updatedItem : { ...updatedItem, purchases: updatedPurchases });
+    setSelectedPurchaseId(purchase.id);
+    setAddPurchaseVisible(false);
   }
 
   return (
@@ -250,28 +321,34 @@ export default function ProductDetailsScreen() {
                   size={16}
                 />
                 <Text style={styles.acquiredDate}>
-                  {item.acquisition_type === 'gifted'
+                  {selectedPurchase?.isGift
                     ? 'Received on'
                     : 'Bought on'}{' '}
-                  {item.date_year
+                  {selectedPurchase
                     ? formatPartialDate(
-                        item.date_year,
-                        item.date_precision === 'year'
-                          ? undefined
-                          : item.date_month,
-                        item.date_precision === 'day'
-                          ? item.date_day
-                          : undefined,
+                        selectedPurchase.date.year,
+                        selectedPurchase.date.month,
+                        selectedPurchase.date.day,
                       )
-                    : new Date(
-                        `${item.acquired_on}T00:00:00`,
-                      ).toLocaleDateString(undefined, {
-                        month: 'long',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
+                    : ''}
                 </Text>
               </View>
+              {purchases.length > 1 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.purchaseTabs}>
+                  {purchases.map((purchase) => (
+                    <Pressable
+                      key={purchase.id}
+                      onPress={() => setSelectedPurchaseId(purchase.id)}
+                      style={[
+                        styles.purchaseTab,
+                        selectedPurchase?.id === purchase.id && styles.purchaseTabSelected,
+                      ]}
+                    >
+                      <Text style={styles.purchaseTabText}>#{purchase.purchaseNumber}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              ) : null}
               <View style={styles.productActions}>
                 <Pressable
                   accessibilityLabel="Edit product"
@@ -313,6 +390,14 @@ export default function ProductDetailsScreen() {
                   <Text style={styles.deleteProductText}>Delete</Text>
                 </Pressable>
               </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setAddPurchaseVisible(true)}
+                style={styles.addAnotherButton}
+              >
+                <Ionicons color="#374151" name="add" size={18} />
+                <Text style={styles.addAnotherText}>Add another</Text>
+              </Pressable>
               <Pressable
                 accessibilityHint="Opens the rating editor. Changes are saved when you tap Save rating."
                 accessibilityLabel={
@@ -438,9 +523,9 @@ export default function ProductDetailsScreen() {
               <ActivityIndicator color={colors.neutralIcon} />
             ) : logsError ? (
               <Text style={styles.error}>{logsError.message}</Text>
-            ) : logs.length ? (
+            ) : selectedLogs.length ? (
               <View style={styles.logs}>
-                {logs.map((log, index) => (
+                {selectedLogs.map((log, index) => (
                   <ProgressLogCard
                     key={log.id}
                     log={log}
@@ -561,6 +646,15 @@ export default function ProductDetailsScreen() {
         onClose={() => setEditVisible(false)}
         onSave={saveProductChanges}
         visible={editVisible}
+      />
+      <AddPurchaseModal
+        lastBoughtPrice={
+          [...purchases].reverse().find((purchase) => !purchase.isGift)?.price ??
+          undefined
+        }
+        onClose={() => setAddPurchaseVisible(false)}
+        onSave={(purchase) => void saveAnotherPurchase(purchase)}
+        visible={addPurchaseVisible}
       />
       <ConfirmationModal
         confirmText="Delete product"
@@ -687,6 +781,46 @@ const styles = StyleSheet.create({
   productActions: {
     flexDirection: 'row',
     gap: spacing.sm,
+  },
+  purchaseTabs: {
+    flexGrow: 0,
+    marginBottom: spacing.sm,
+  },
+  purchaseTab: {
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    marginRight: 6,
+    backgroundColor: '#F2F3F5',
+    borderWidth: 1,
+    borderColor: '#E2E5E9',
+    borderRadius: 17,
+  },
+  purchaseTabSelected: {
+    borderColor: '#374151',
+  },
+  purchaseTabText: {
+    color: '#374151',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  addAnotherButton: {
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    marginTop: spacing.sm,
+    backgroundColor: '#F2F3F5',
+    borderWidth: 1,
+    borderColor: '#E2E5E9',
+    borderRadius: 12,
+  },
+  addAnotherText: {
+    color: '#374151',
+    fontSize: 13,
+    fontWeight: '700',
   },
   productActionButton: {
     flex: 1,

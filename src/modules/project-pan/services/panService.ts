@@ -1,6 +1,6 @@
 import { supabase } from '../../../lib/supabase';
 import { getAuthenticatedUserId } from '../../../lib/supabaseAuth';
-import type { VanityItem } from '../../../types';
+import type { PurchaseEntry, VanityItem } from '../../../types';
 import { getSignedProgressPhotoUrl } from './progressLogService';
 
 export interface NewPanItemInput {
@@ -140,6 +140,26 @@ export async function updatePanItem(
     throw new Error('This product could not be found or updated.');
   }
 
+  return data;
+}
+
+export async function updatePanItemPurchases(
+  id: string,
+  purchases: PurchaseEntry[],
+): Promise<VanityItem> {
+  const userId = await getAuthenticatedUserId(
+    'Sign in before updating a product.',
+  );
+  const { data, error } = await supabase
+    .from('vanity_items')
+    .update({ purchases })
+    .eq('id', id)
+    .eq('user_id', userId)
+    .select('*')
+    .maybeSingle<VanityItem>();
+
+  if (error) throw error;
+  if (!data) throw new Error('This product could not be found or updated.');
   return data;
 }
 

@@ -13,6 +13,7 @@ export interface VanityItem {
   date_month?: number | null;
   date_day?: number | null;
   date_precision?: 'year' | 'month' | 'day' | null;
+  purchases?: PurchaseEntry[];
   status: 'active' | 'finished' | 'decluttered';
   current_progress: number;
   progress_percentage?: number | null;
@@ -25,6 +26,20 @@ export interface VanityItem {
   updated_at: string;
 }
 
+export interface PurchaseEntry {
+  id: string;
+  purchaseNumber: number;
+  isGift: boolean;
+  price: number | null;
+  date: {
+    year: number;
+    month?: number;
+    day?: number;
+  };
+  status: 'in_progress' | 'finished';
+  progressLogs: ProgressLog[];
+}
+
 export interface ProgressLog {
   id: string;
   vanity_item_id: string;
@@ -33,6 +48,7 @@ export interface ProgressLog {
   progress_percentage: number;
   notes?: string;
   logged_at: string;
+  purchase_id?: string | null;
 }
 
 export interface WishlistItem {

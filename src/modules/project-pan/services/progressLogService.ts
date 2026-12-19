@@ -49,6 +49,7 @@ export interface CreateProgressLogInput {
   progressPercentage: number;
   notes?: string;
   imageUri: string;
+  purchaseId?: string;
 }
 
 export async function uploadProgressPhoto(
@@ -120,6 +121,7 @@ export async function createProgressLog(
       progress_percentage: input.progressPercentage,
       notes: input.notes?.trim() || null,
       logged_at: new Date().toISOString(),
+      purchase_id: input.purchaseId ?? null,
     })
     .select('*')
     .single<ProgressLog>();
