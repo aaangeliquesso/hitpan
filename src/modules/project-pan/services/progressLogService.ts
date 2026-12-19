@@ -6,6 +6,13 @@ import type { ProgressLog } from '../../../types';
 
 const PROGRESS_PHOTOS_BUCKET = 'progress-photos';
 const SIGNED_URL_EXPIRATION_SECONDS = 60 * 60;
+const SIGNED_URL_CACHE_MS = 50 * 60 * 1000;
+
+const signedUrlCache = new Map<
+  string,
+  { url: string; expiresAt: number }
+>();
+const signedUrlRequests = new Map<string, Promise<string | null>>();
 
 export async function getSignedProgressPhotoUrl(
   objectPath: string,
@@ -31,31 +38,56 @@ export async function getSignedProgressPhotoUrl(
     normalizedPath = decodeURIComponent(match[1]);
   }
 
-  const { data, error } = await supabase.storage
+  const now = Date.now();
+  const cached = signedUrlCache.get(normalizedPath);
+  if (cached && cached.expiresAt > now) {
+    return cached.url;
+  }
+  if (cached) {
+    signedUrlCache.delete(normalizedPath);
+  }
+
+  const inFlight = signedUrlRequests.get(normalizedPath);
+  if (inFlight) {
+    return inFlight;
+  }
+
+  const request = supabase.storage
     .from(PROGRESS_PHOTOS_BUCKET)
-    .createSignedUrl(normalizedPath, SIGNED_URL_EXPIRATION_SECONDS);
+    .createSignedUrl(normalizedPath, SIGNED_URL_EXPIRATION_SECONDS)
+    .then(({ data, error }) => {
+      if (error) {
+        console.error('Unable to create signed progress photo URL', {
+          normalizedPath,
+          code: error.statusCode,
+          message: error.message,
+        });
+        if (
+          error.statusCode === '404' ||
+          /object not found|bucket not found/i.test(error.message)
+        ) {
+          console.warn('A progress photo is unavailable; continuing without it.');
+          return null;
+        }
+        throw error;
+      }
+      if (!data.signedUrl) {
+        console.error('Signed progress photo URL was empty', { normalizedPath });
+        return null;
+      }
 
-  if (error) {
-    console.error('Unable to create signed progress photo URL', {
-      normalizedPath,
-      code: error.statusCode,
-      message: error.message,
+      signedUrlCache.set(normalizedPath, {
+        url: data.signedUrl,
+        expiresAt: Date.now() + SIGNED_URL_CACHE_MS,
+      });
+      return data.signedUrl;
+    })
+    .finally(() => {
+      signedUrlRequests.delete(normalizedPath);
     });
-    if (
-      error.statusCode === '404' ||
-      /object not found|bucket not found/i.test(error.message)
-    ) {
-      console.warn('A progress photo is unavailable; continuing without it.');
-      return null;
-    }
-    throw error;
-  }
-  if (!data.signedUrl) {
-    console.error('Signed progress photo URL was empty', { normalizedPath });
-    return null;
-  }
 
-  return data.signedUrl;
+  signedUrlRequests.set(normalizedPath, request);
+  return request;
 }
 
 export interface CreateProgressLogInput {
