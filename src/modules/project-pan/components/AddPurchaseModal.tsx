@@ -100,6 +100,7 @@ export function AddPurchaseModal({
     <Modal
       animationType="slide"
       onRequestClose={onClose}
+      statusBarTranslucent
       transparent
       visible={visible}
     >
@@ -198,10 +199,10 @@ export function AddPurchaseModal({
                 </Pressable>
               </View>
             )}
+            <Pressable accessibilityRole="button" onPress={save} style={styles.save}>
+              <Text style={styles.saveText}>Save</Text>
+            </Pressable>
           </ScrollView>
-          <Pressable accessibilityRole="button" onPress={save} style={styles.save}>
-            <Text style={styles.saveText}>Save</Text>
-          </Pressable>
         </SafeAreaView>
       </KeyboardAvoidingView>
       <Modal
