@@ -12,6 +12,10 @@ export interface NewPanItemInput {
   rating?: number;
   acquisition_type: 'bought' | 'gifted';
   acquired_on: string;
+  date_year: number;
+  date_month?: number | null;
+  date_day?: number | null;
+  date_precision: 'year' | 'month' | 'day';
   current_progress: number;
   status?: VanityItem['status'];
 }
@@ -77,6 +81,10 @@ export async function createPanItem(
       price: input.price,
       acquisition_type: input.acquisition_type,
       acquired_on: input.acquired_on,
+      date_year: input.date_year,
+      date_month: input.date_month ?? null,
+      date_day: input.date_day ?? null,
+      date_precision: input.date_precision,
       current_progress: input.current_progress,
       status: input.current_progress === 100 ? 'finished' : 'active',
     })
@@ -111,6 +119,10 @@ export async function updatePanItem(
       rating: input.rating ?? 0,
       acquisition_type: input.acquisition_type,
       acquired_on: input.acquired_on,
+      date_year: input.date_year,
+      date_month: input.date_month ?? null,
+      date_day: input.date_day ?? null,
+      date_precision: input.date_precision,
       current_progress: input.current_progress,
       status:
         input.status ??

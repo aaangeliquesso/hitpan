@@ -23,6 +23,7 @@ import { colors, spacing } from '../../../shared/ui/theme';
 import { PRODUCT_CATEGORIES } from '../categories';
 import type { NewPanItemInput } from '../services/panService';
 import type { VanityItem } from '../../../types';
+import { formatPartialDate } from '../../../shared/utils/partialDate';
 
 const FIELD_WARNING_COLOR = '#B7791F';
 
@@ -161,8 +162,9 @@ export function AddPanItemModal({
     useState<NewPanItemInput['acquisition_type']>('bought');
   const [acquiredOn, setAcquiredOn] = useState(getToday);
   const [dateYear, setDateYear] = useState(() => getToday().slice(0, 4));
-  const [dateMonth, setDateMonth] = useState(() => getToday().slice(5, 7));
-  const [dateDay, setDateDay] = useState(() => getToday().slice(8, 10));
+  const [dateMonth, setDateMonth] = useState('');
+  const [dateDay, setDateDay] = useState('');
+  const [datePicker, setDatePicker] = useState<'month' | 'day' | null>(null);
   const [saving, setSaving] = useState(false);
   const [priceInputFocused, setPriceInputFocused] = useState(false);
   const [customCategoryInputFocused, setCustomCategoryInputFocused] =
@@ -182,7 +184,28 @@ export function AddPanItemModal({
 
   function resetForm(item?: VanityItem) {
     const acquiredDate = item?.acquired_on.slice(0, 10) ?? getToday();
-    const [year, month, day] = acquiredDate.split('-');
+    const [legacyYear, legacyMonth, legacyDay] = acquiredDate.split('-');
+    const year = item?.date_year ? String(item.date_year) : legacyYear;
+    const month =
+      item?.date_precision && item.date_precision !== 'year'
+        ? item.date_month
+          ? String(item.date_month).padStart(2, '0')
+          : ''
+        : item?.date_year
+          ? ''
+          : item
+            ? legacyMonth
+            : '';
+    const day =
+      item?.date_precision === 'day'
+        ? item.date_day
+          ? String(item.date_day).padStart(2, '0')
+          : ''
+        : item?.date_year
+          ? ''
+          : item
+            ? legacyDay
+            : '';
     setName(item?.name ?? '');
     setBrand(item?.brand ?? '');
     setVariant(item?.variant ?? '');
@@ -197,6 +220,7 @@ export function AddPanItemModal({
     setDateYear(year);
     setDateMonth(month);
     setDateDay(day);
+    setDatePicker(null);
     setError(null);
     setFieldErrors({});
   }
@@ -216,9 +240,11 @@ export function AddPanItemModal({
   }
 
   function openDateEntry() {
-    setDateYear(acquiredOn.slice(0, 4));
-    setDateMonth(acquiredOn.slice(5, 7));
-    setDateDay(acquiredOn.slice(8, 10));
+    if (!initialItem?.date_year) {
+      setDateYear(acquiredOn.slice(0, 4));
+      setDateMonth('');
+      setDateDay('');
+    }
     setDateEntryVisible(true);
   }
 
@@ -296,15 +322,31 @@ export function AddPanItemModal({
   }
 
   function confirmDateEntry() {
-    if (!isSelectableDate(dateInput)) return;
-    setAcquiredOn(dateInput);
+    if (!hasValidPartialDate) return;
+    const month = dateMonth ? dateMonth.padStart(2, '0') : '01';
+    const day =
+      dateMonth && dateDay ? dateDay.padStart(2, '0') : '01';
+    setAcquiredOn(`${dateYear}-${month}-${day}`);
     setDateEntryVisible(false);
   }
 
   function cancelDateEntry() {
-    setDateYear(acquiredOn.slice(0, 4));
-    setDateMonth(acquiredOn.slice(5, 7));
-    setDateDay(acquiredOn.slice(8, 10));
+    const [year, month, day] = acquiredOn.slice(0, 10).split('-');
+    setDateYear(initialItem?.date_year ? String(initialItem.date_year) : year);
+    setDateMonth(
+      initialItem?.date_precision === 'month' || initialItem?.date_precision === 'day'
+        ? String(initialItem.date_month ?? '').padStart(2, '0')
+        : initialItem?.date_year
+          ? ''
+          : month,
+    );
+    setDateDay(
+      initialItem?.date_precision === 'day'
+        ? String(initialItem.date_day ?? '').padStart(2, '0')
+        : initialItem?.date_year
+          ? ''
+          : day,
+    );
     setDateEntryVisible(false);
   }
 
@@ -379,8 +421,8 @@ export function AddPanItemModal({
     if (Object.keys(nextFieldErrors).length > 0) {
       return;
     }
-    if (!isValidDate(acquiredOn)) {
-      setError('Enter a valid date in YYYY-MM-DD format.');
+    if (!hasValidPartialDate) {
+      setError('Enter a valid year.');
       return;
     }
     setError(null);
@@ -394,6 +436,14 @@ export function AddPanItemModal({
         ...(acquisitionType === 'bought' ? { price: parsedPrice } : {}),
         acquisition_type: acquisitionType,
         acquired_on: acquiredOn,
+        date_year: Number(dateYear),
+        date_month: dateMonth ? Number(dateMonth) : null,
+        date_day: dateMonth && dateDay ? Number(dateDay) : null,
+        date_precision: dateMonth
+          ? dateDay
+            ? 'day'
+            : 'month'
+          : 'year',
         current_progress: initialItem?.current_progress ?? 0,
         rating: initialItem?.rating ?? 0,
         ...(initialItem
@@ -414,14 +464,18 @@ export function AddPanItemModal({
     }
   }
 
-  const dateInput =
-    dateYear.length === 4 && dateMonth.length > 0 && dateDay.length > 0
-      ? `${dateYear}-${dateMonth.padStart(2, '0')}-${dateDay.padStart(2, '0')}`
-      : '';
-  const hasDateInput = Boolean(dateYear || dateMonth || dateDay);
-  const hasValidDateInput =
-    Boolean(dateInput) && isSelectableDate(dateInput);
-  const todayValue = getToday();
+  const yearNumber = Number(dateYear);
+  const monthNumber = dateMonth ? Number(dateMonth) : 0;
+  const dayNumber = dateDay ? Number(dateDay) : 0;
+  const hasValidPartialDate =
+    /^\d{4}$/.test(dateYear) &&
+    yearNumber >= 1 &&
+    (!monthNumber ||
+      (monthNumber >= 1 &&
+        monthNumber <= 12 &&
+        (!dayNumber ||
+          dayNumber >= 1 &&
+          dayNumber <= getDaysInMonth(yearNumber, monthNumber))));
   return (
     <Modal
       animationType="slide"
@@ -625,13 +679,21 @@ export function AddPanItemModal({
                   <View style={[styles.field, styles.purchaseColumn]}>
                     <Text style={styles.fieldLabel}>Purchase date</Text>
                     <Pressable
-                      accessibilityLabel={`Purchase date: ${formatDate(acquiredOn)}`}
+                      accessibilityLabel={`Purchase date: ${formatPartialDate(
+                        initialItem?.date_year ?? acquiredOn.slice(0, 4),
+                        initialItem?.date_month,
+                        initialItem?.date_day,
+                      )}`}
                       accessibilityRole="button"
                       onPress={openDateEntry}
                       style={[styles.dateSelector, styles.purchaseDateSelector]}
                     >
                       <Text numberOfLines={1} style={styles.dateSelectorText}>
-                        {formatDate(acquiredOn)}
+                        {formatPartialDate(
+                          initialItem?.date_year ?? acquiredOn.slice(0, 4),
+                          initialItem?.date_month,
+                          initialItem?.date_day,
+                        )}
                       </Text>
                       <Ionicons
                         color={colors.neutralIcon}
@@ -645,13 +707,21 @@ export function AddPanItemModal({
                 <View style={styles.field}>
                   <Text style={styles.fieldLabel}>Gift date</Text>
                   <Pressable
-                    accessibilityLabel={`Gift date: ${formatDate(acquiredOn)}`}
+                    accessibilityLabel={`Gift date: ${formatPartialDate(
+                      initialItem?.date_year ?? acquiredOn.slice(0, 4),
+                      initialItem?.date_month,
+                      initialItem?.date_day,
+                    )}`}
                     accessibilityRole="button"
                     onPress={openDateEntry}
                     style={styles.dateSelector}
                   >
                     <Text numberOfLines={1} style={styles.dateSelectorText}>
-                      {formatDate(acquiredOn)}
+                      {formatPartialDate(
+                        initialItem?.date_year ?? acquiredOn.slice(0, 4),
+                        initialItem?.date_month,
+                        initialItem?.date_day,
+                      )}
                     </Text>
                     <Ionicons
                       color={colors.neutralIcon}
@@ -855,9 +925,13 @@ export function AddPanItemModal({
                           : 'Purchase date'}
                       </Text>
                       <Text style={styles.dateEntrySelectedDate}>
-                        {hasValidDateInput
-                          ? formatDate(dateInput)
-                          : 'Enter a valid date'}
+                        {hasValidPartialDate
+                          ? formatPartialDate(
+                              dateYear,
+                              dateMonth ? Number(dateMonth) : undefined,
+                              dateDay ? Number(dateDay) : undefined,
+                            )
+                          : 'Enter a valid year'}
                       </Text>
                     </View>
                     <Pressable
@@ -890,85 +964,53 @@ export function AddPanItemModal({
                       </Pressable>
                     </View>
                     <View style={styles.dateEntryFields}>
-                      <View
-                        style={[styles.datePartField, styles.dateYearField]}
-                      >
+                      <View style={[styles.datePartField, styles.dateYearField]}>
                         <Text style={styles.datePartLabel}>Year</Text>
                         <TextInput
                           accessibilityLabel="Year"
-                          autoCapitalize="none"
-                          autoCorrect={false}
                           keyboardType="number-pad"
                           maxLength={4}
-                          onBlur={() => setFocusedDatePart(null)}
                           onChangeText={(value) => changeDatePart('year', value)}
-                          onFocus={() => setFocusedDatePart('year')}
                           placeholder="YYYY"
                           placeholderTextColor={colors.mutedText}
-                          returnKeyType="next"
-                          selectTextOnFocus
-                          style={[
-                            styles.datePartInput,
-                            focusedDatePart === 'year' && styles.inputFocused,
-                            hasDateInput &&
-                              dateYear.length > 0 &&
-                              dateYear.length !== 4 &&
-                              styles.invalidDateEntryInput,
-                          ]}
+                          style={styles.datePartInput}
                           value={dateYear}
                         />
                       </View>
-                      <Text style={styles.datePartSeparator}>/</Text>
                       <View style={styles.datePartField}>
-                        <Text style={styles.datePartLabel}>Month</Text>
-                        <TextInput
-                          accessibilityLabel="Month, 1 to 12"
-                          autoCapitalize="none"
-                          autoCorrect={false}
-                          keyboardType="number-pad"
-                          maxLength={2}
-                          onBlur={() => setFocusedDatePart(null)}
-                          onChangeText={(value) => changeDatePart('month', value)}
-                          onFocus={() => setFocusedDatePart('month')}
-                          placeholder="MM"
-                          placeholderTextColor={colors.mutedText}
-                          returnKeyType="next"
-                          selectTextOnFocus
-                          style={[
-                            styles.datePartInput,
-                            focusedDatePart === 'month' && styles.inputFocused,
-                            dateMonth.length > 0 &&
-                              (Number(dateMonth) < 1 || Number(dateMonth) > 12) &&
-                              styles.invalidDateEntryInput,
-                          ]}
-                          value={dateMonth}
-                        />
+                        <Text style={styles.datePartLabel}>Month (optional)</Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => setDatePicker('month')}
+                          style={styles.dateSelect}
+                        >
+                          <Text numberOfLines={1} style={styles.dateSelectText}>
+                            {dateMonth
+                              ? [
+                                  'January', 'February', 'March', 'April', 'May', 'June',
+                                  'July', 'August', 'September', 'October', 'November', 'December',
+                                ][Number(dateMonth) - 1]
+                              : 'Optional'}
+                          </Text>
+                          <Ionicons color={colors.neutralIcon} name="chevron-down" size={16} />
+                        </Pressable>
                       </View>
-                      <Text style={styles.datePartSeparator}>/</Text>
                       <View style={styles.datePartField}>
-                        <Text style={styles.datePartLabel}>Day</Text>
-                        <TextInput
-                          accessibilityLabel="Day"
-                          autoCapitalize="none"
-                          autoCorrect={false}
-                          keyboardType="number-pad"
-                          maxLength={2}
-                          onBlur={() => setFocusedDatePart(null)}
-                          onChangeText={(value) => changeDatePart('day', value)}
-                          onFocus={() => setFocusedDatePart('day')}
-                          placeholder="DD"
-                          placeholderTextColor={colors.mutedText}
-                          returnKeyType="done"
-                          selectTextOnFocus
+                        <Text style={styles.datePartLabel}>Day (optional)</Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          disabled={!dateMonth}
+                          onPress={() => setDatePicker('day')}
                           style={[
-                            styles.datePartInput,
-                            focusedDatePart === 'day' && styles.inputFocused,
-                            dateInput.length > 0 &&
-                              !hasValidDateInput &&
-                              styles.invalidDateEntryInput,
+                            styles.dateSelect,
+                            !dateMonth && styles.dateSelectDisabled,
                           ]}
-                          value={dateDay}
-                        />
+                        >
+                          <Text style={styles.dateSelectText}>
+                            {dateDay || 'Optional'}
+                          </Text>
+                          <Ionicons color={colors.neutralIcon} name="chevron-down" size={16} />
+                        </Pressable>
                       </View>
                     </View>
                   </View>
@@ -976,12 +1018,12 @@ export function AddPanItemModal({
                 <View style={styles.dateEntryActions}>
                   <Pressable
                     accessibilityRole="button"
-                    disabled={!hasValidDateInput}
+                    disabled={!hasValidPartialDate}
                     onPress={confirmDateEntry}
                     style={[
                       styles.dateEntryAction,
                       styles.confirmDateAction,
-                      !hasValidDateInput && styles.disabled,
+                      !hasValidPartialDate && styles.disabled,
                     ]}
                   >
                     <Text style={styles.confirmDateText}>Confirm date</Text>
@@ -990,6 +1032,93 @@ export function AddPanItemModal({
               </SafeAreaView>
             </View>
           </KeyboardAvoidingView>
+        </Modal>
+        <Modal
+          animationType="slide"
+          onRequestClose={() => setDatePicker(null)}
+          transparent
+          visible={datePicker !== null}
+        >
+          <Pressable
+            onPress={() => setDatePicker(null)}
+            style={styles.datePickerOverlay}
+          >
+            <Pressable style={styles.datePickerSheet}>
+              <Text style={styles.datePickerTitle}>
+                {datePicker === 'month' ? 'Select month' : 'Select day'}
+              </Text>
+              <ScrollView style={styles.datePickerList}>
+                {datePicker === 'month' ? (
+                  <>
+                    <Pressable
+                      onPress={() => {
+                        setDateMonth('');
+                        setDateDay('');
+                        setDatePicker(null);
+                      }}
+                      style={styles.datePickerOption}
+                    >
+                      <Text style={styles.datePickerOptionText}>Optional</Text>
+                    </Pressable>
+                    {[
+                      'January', 'February', 'March', 'April', 'May', 'June',
+                      'July', 'August', 'September', 'October', 'November', 'December',
+                    ].map((month, index) => (
+                      <Pressable
+                        key={month}
+                        onPress={() => {
+                          setDateMonth(String(index + 1).padStart(2, '0'));
+                          setDateDay((current) => {
+                            const max = getDaysInMonth(
+                              Number(dateYear) || new Date().getFullYear(),
+                              index + 1,
+                            );
+                            return current && Number(current) <= max ? current : '';
+                          });
+                          setDatePicker(null);
+                        }}
+                        style={styles.datePickerOption}
+                      >
+                        <Text style={styles.datePickerOptionText}>{month}</Text>
+                      </Pressable>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    <Pressable
+                      onPress={() => {
+                        setDateDay('');
+                        setDatePicker(null);
+                      }}
+                      style={styles.datePickerOption}
+                    >
+                      <Text style={styles.datePickerOptionText}>Optional</Text>
+                    </Pressable>
+                    {Array.from(
+                      {
+                        length: getDaysInMonth(
+                          Number(dateYear) || new Date().getFullYear(),
+                          Number(dateMonth),
+                        ),
+                      },
+                      (_, index) => index + 1,
+                    ).map((day) => (
+                      <Pressable
+                        key={day}
+                        onPress={() => {
+                          setDateDay(String(day).padStart(2, '0'));
+                          setDatePicker(null);
+                        }}
+                        style={styles.datePickerOption}
+                      >
+                        <Text style={styles.datePickerOptionText}>{day}</Text>
+                      </Pressable>
+                    ))}
+                  </>
+                )}
+              </ScrollView>
+            </Pressable>
+          </Pressable>
         </Modal>
         <ConfirmationModal
           confirmText="Discard"
@@ -1179,8 +1308,8 @@ const styles = StyleSheet.create({
   dateEntryCard: {
     padding: 12,
     marginBottom: spacing.md,
-    backgroundColor: colors.warmWhite,
-    borderColor: colors.border,
+    backgroundColor: '#F2F3F5',
+    borderColor: '#E2E5E9',
     borderWidth: 1,
     borderRadius: 16,
   },
@@ -1229,9 +1358,9 @@ const styles = StyleSheet.create({
   datePartInput: {
     minHeight: 44,
     paddingHorizontal: 6,
-    color: colors.text,
-    backgroundColor: '#FFFFFF',
-    borderColor: '#D1D5DB',
+    color: '#374151',
+    backgroundColor: '#F2F3F5',
+    borderColor: '#E2E5E9',
     borderWidth: 1,
     borderRadius: 12,
     fontSize: 15,
@@ -1243,6 +1372,57 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     paddingBottom: 12,
+  },
+  dateSelect: {
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 4,
+    paddingHorizontal: 8,
+    backgroundColor: '#F2F3F5',
+    borderColor: '#E2E5E9',
+    borderWidth: 1,
+    borderRadius: 12,
+  },
+  dateSelectDisabled: {
+    opacity: 0.45,
+  },
+  dateSelectText: {
+    flexShrink: 1,
+    color: '#374151',
+    fontSize: 12,
+  },
+  datePickerOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(18, 18, 18, 0.45)',
+  },
+  datePickerSheet: {
+    maxHeight: '70%',
+    padding: spacing.md,
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+  },
+  datePickerTitle: {
+    color: '#374151',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: spacing.sm,
+  },
+  datePickerList: {
+    flexGrow: 0,
+  },
+  datePickerOption: {
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderBottomColor: '#E2E5E9',
+    borderBottomWidth: 1,
+  },
+  datePickerOptionText: {
+    color: '#374151',
+    fontSize: 15,
   },
   invalidDateEntryInput: {
     borderColor: colors.error,
@@ -1265,7 +1445,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   confirmDateAction: {
-    backgroundColor: colors.brand,
+    backgroundColor: '#374151',
   },
   confirmDateText: {
     color: colors.backgroundPrimary,

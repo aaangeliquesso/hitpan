@@ -6,6 +6,7 @@ import { StarRating } from '../../../shared/components/StarRating';
 import { colors, spacing } from '../../../shared/ui/theme';
 import { ProgressBar } from './ProgressBar';
 import { ProductTagBadge } from './ProductTagBadge';
+import { formatPartialDate } from '../../../shared/utils/partialDate';
 import {
   getCurrentProgressPercentage,
   getProgressTextColor,
@@ -36,13 +37,16 @@ export function ProductCard({
   );
   const acquiredLabel =
     item.acquisition_type === 'gifted' ? 'Received on' : 'Bought on';
-  const acquiredDate = new Date(
-    `${item.acquired_on}T00:00:00`,
-  ).toLocaleDateString(undefined, {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const acquiredDate = item.date_year
+    ? formatPartialDate(
+        item.date_year,
+        item.date_precision === 'year' ? undefined : item.date_month,
+        item.date_precision === 'day' ? item.date_day : undefined,
+      )
+    : new Date(`${item.acquired_on}T00:00:00`).toLocaleDateString(
+        undefined,
+        { month: 'long', day: 'numeric', year: 'numeric' },
+      );
 
   return (
     <Pressable

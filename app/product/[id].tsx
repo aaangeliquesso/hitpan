@@ -44,6 +44,7 @@ import {
 import { useProgressLogs } from '../../src/modules/project-pan/hooks/useProgressLogs';
 import type { ProgressLog, VanityItem } from '../../src/types';
 import { AddPanItemModal } from '../../src/modules/project-pan/components/AddPanItemModal';
+import { formatPartialDate } from '../../src/shared/utils/partialDate';
 
 export default function ProductDetailsScreen() {
   const router = useRouter();
@@ -252,10 +253,23 @@ export default function ProductDetailsScreen() {
                   {item.acquisition_type === 'gifted'
                     ? 'Received on'
                     : 'Bought on'}{' '}
-                  {new Date(`${item.acquired_on}T00:00:00`).toLocaleDateString(
-                    undefined,
-                    { month: 'long', day: 'numeric', year: 'numeric' },
-                  )}
+                  {item.date_year
+                    ? formatPartialDate(
+                        item.date_year,
+                        item.date_precision === 'year'
+                          ? undefined
+                          : item.date_month,
+                        item.date_precision === 'day'
+                          ? item.date_day
+                          : undefined,
+                      )
+                    : new Date(
+                        `${item.acquired_on}T00:00:00`,
+                      ).toLocaleDateString(undefined, {
+                        month: 'long',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
                 </Text>
               </View>
               <View style={styles.productActions}>

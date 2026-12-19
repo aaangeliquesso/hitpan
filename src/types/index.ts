@@ -9,6 +9,10 @@ export interface VanityItem {
   rating?: number;
   acquisition_type: 'bought' | 'gifted';
   acquired_on: string;
+  date_year?: number | null;
+  date_month?: number | null;
+  date_day?: number | null;
+  date_precision?: 'year' | 'month' | 'day' | null;
   status: 'active' | 'finished' | 'decluttered';
   current_progress: number;
   progress_percentage?: number | null;
