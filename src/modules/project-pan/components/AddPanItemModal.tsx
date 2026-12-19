@@ -949,12 +949,6 @@ export function AddPanItemModal({
                   </View>
                   <View style={styles.dateEntryCard}>
                     <View style={styles.dateEntryHeading}>
-                      <Ionicons
-                        color={colors.neutralIcon}
-                        name="create-outline"
-                        size={17}
-                      />
-                      <Text style={styles.dateEntryLabel}>Enter date</Text>
                       <Pressable
                         accessibilityRole="button"
                         onPress={useToday}
@@ -987,10 +981,10 @@ export function AddPanItemModal({
                           <Text numberOfLines={1} style={styles.dateSelectText}>
                             {dateMonth
                               ? [
-                                  'January', 'February', 'March', 'April', 'May', 'June',
-                                  'July', 'August', 'September', 'October', 'November', 'December',
+                                  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                                  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
                                 ][Number(dateMonth) - 1]
-                              : 'Optional'}
+                              : '—'}
                           </Text>
                           <Ionicons color={colors.neutralIcon} name="chevron-down" size={16} />
                         </Pressable>
@@ -1007,7 +1001,7 @@ export function AddPanItemModal({
                           ]}
                         >
                           <Text style={styles.dateSelectText}>
-                            {dateDay || 'Optional'}
+                            {dateDay || '—'}
                           </Text>
                           <Ionicons color={colors.neutralIcon} name="chevron-down" size={16} />
                         </Pressable>
@@ -1316,14 +1310,8 @@ const styles = StyleSheet.create({
   dateEntryHeading: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    justifyContent: 'flex-end',
     marginBottom: spacing.sm,
-  },
-  dateEntryLabel: {
-    flex: 1,
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '600',
   },
   todayButton: {
     paddingHorizontal: 10,
@@ -1356,16 +1344,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   datePartInput: {
-    minHeight: 44,
-    paddingHorizontal: 6,
+    height: 44,
+    paddingHorizontal: 8,
     color: '#374151',
     backgroundColor: '#F2F3F5',
     borderColor: '#E2E5E9',
     borderWidth: 1,
     borderRadius: 12,
-    fontSize: 15,
+    fontSize: 12,
     fontWeight: '600',
-    textAlign: 'center',
+    textAlign: 'left',
+    textAlignVertical: 'center',
   },
   datePartSeparator: {
     color: colors.mutedText,
