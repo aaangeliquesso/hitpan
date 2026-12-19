@@ -17,7 +17,6 @@ import {
 } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { BrandWordmark } from '../../shared/components/BrandWordmark';
 import { ConfirmationModal } from '../../shared/components/ConfirmationModal';
 import { PhotoViewerModal } from '../../shared/components/PhotoViewerModal';
 import {
@@ -364,7 +363,7 @@ export default function ProjectPanScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <View style={styles.brandHeader}>
-        <BrandWordmark align="left" width={116} />
+        <Text style={styles.wordmark}>hitpan</Text>
         <Pressable
           accessibilityLabel="Filter products by category"
           accessibilityRole="button"
@@ -890,6 +889,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     marginTop: spacing.sm,
     marginBottom: 0,
+  },
+  wordmark: {
+    color: '#7A2033',
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.5,
   },
   segmentedControl: {
     flexDirection: 'row',
