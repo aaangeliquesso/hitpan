@@ -171,32 +171,90 @@ export async function updatePanItem(
   const userId = await getAuthenticatedUserId(
     'Sign in before updating a product.',
   );
-  const { data, error } = await supabase
+  const updatePayload = {
+    name: input.name,
+    brand: input.brand,
+    variant: input.variant || null,
+    category: input.category,
+    price: input.acquisition_type === 'bought' ? input.price ?? null : null,
+    ...(typeof input.rating === 'number' &&
+    Number.isFinite(input.rating) &&
+    input.rating > 0 &&
+    input.rating <= 5
+      ? { rating: input.rating }
+      : {}),
+    acquisition_type: input.acquisition_type,
+    acquired_on: input.acquired_on,
+    date_year: input.date_year,
+    date_month: input.date_month ?? null,
+    date_day: input.date_day ?? null,
+    date_precision: input.date_precision,
+    ...(input.purchases?.length ? { purchases: input.purchases } : {}),
+    current_progress: input.current_progress,
+    status:
+      input.status ??
+      (input.current_progress === 100 ? 'finished' : 'active'),
+  };
+  console.log('Updating vanity_items payload', updatePayload);
+
+  let { data, error } = await supabase
     .from('vanity_items')
-    .update({
-      name: input.name,
-      brand: input.brand,
-      variant: input.variant || null,
-      category: input.category,
-      price: input.acquisition_type === 'bought' ? input.price : null,
-      rating: input.rating ?? 0,
-      acquisition_type: input.acquisition_type,
-      acquired_on: input.acquired_on,
-      date_year: input.date_year,
-      date_month: input.date_month ?? null,
-      date_day: input.date_day ?? null,
-      date_precision: input.date_precision,
-      current_progress: input.current_progress,
-      status:
-        input.status ??
-        (input.current_progress === 100 ? 'finished' : 'active'),
-    })
+    .update(updatePayload)
     .eq('id', id)
     .eq('user_id', userId)
     .select('*')
     .maybeSingle<VanityItem>();
 
+  const missingSchemaColumn =
+    error?.code === 'PGRST204' ||
+    error?.code === '42703' ||
+    /column .* does not exist|could not find the .* column/i.test(
+      error?.message ?? '',
+    );
+
+  if (error && missingSchemaColumn) {
+    const legacyPayload = {
+      name: input.name,
+      brand: input.brand,
+      variant: input.variant || null,
+      category: input.category,
+      price: input.acquisition_type === 'bought' ? input.price ?? null : null,
+      ...(typeof input.rating === 'number' &&
+      Number.isFinite(input.rating) &&
+      input.rating > 0 &&
+      input.rating <= 5
+        ? { rating: input.rating }
+        : {}),
+      acquisition_type: input.acquisition_type,
+      acquired_on: input.acquired_on,
+      current_progress: input.current_progress,
+      status:
+        input.status ??
+        (input.current_progress === 100 ? 'finished' : 'active'),
+    };
+    console.warn(
+      'New product columns unavailable; retrying update with legacy payload',
+      legacyPayload,
+    );
+    const fallback = await supabase
+      .from('vanity_items')
+      .update(legacyPayload)
+      .eq('id', id)
+      .eq('user_id', userId)
+      .select('*')
+      .maybeSingle<VanityItem>();
+    data = fallback.data;
+    error = fallback.error;
+  }
+
   if (error) {
+    console.error('Supabase updatePanItem failed', {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      payload: updatePayload,
+    });
     throw error;
   }
   if (!data) {

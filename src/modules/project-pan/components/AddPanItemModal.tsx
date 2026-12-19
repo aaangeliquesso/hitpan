@@ -474,10 +474,17 @@ export function AddPanItemModal({
       onClose();
     } catch (cause) {
       console.error('Unable to save product', cause);
-      setError(
+      const causeMessage =
         cause instanceof Error
           ? cause.message
-          : 'Unable to save this product. Please try again.',
+          : typeof cause === 'object' &&
+              cause !== null &&
+              'message' in cause &&
+              typeof cause.message === 'string'
+            ? cause.message
+            : null;
+      setError(
+        causeMessage ?? 'Unable to save this product. Please try again.',
       );
     } finally {
       setSaving(false);

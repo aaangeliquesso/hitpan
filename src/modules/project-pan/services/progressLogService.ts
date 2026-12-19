@@ -14,11 +14,19 @@ export async function getSignedProgressPhotoUrl(
 
   if (/^https?:\/\//i.test(objectPath)) {
     const url = new URL(objectPath);
-    const match = url.pathname.match(
-      /\/storage\/v1\/object\/(?:public|sign)\/progress-photos\/(.+)$/,
+    const objectMatch = url.pathname.match(
+      /\/storage\/v1\/object\/(?:public|sign|authenticated)\/progress-photos\/(.+)$/,
     );
+    const renderMatch = url.pathname.match(
+      /\/storage\/v1\/render\/image\/(?:public|sign|authenticated)\/progress-photos\/(.+)$/,
+    );
+    const match = objectMatch ?? renderMatch;
     if (!match) {
-      throw new Error('The saved progress photo URL is invalid.');
+      console.warn(
+        'Progress photo URL could not be mapped to an object path; using it directly.',
+        objectPath,
+      );
+      return objectPath;
     }
     normalizedPath = decodeURIComponent(match[1]);
   }
@@ -28,6 +36,11 @@ export async function getSignedProgressPhotoUrl(
     .createSignedUrl(normalizedPath, SIGNED_URL_EXPIRATION_SECONDS);
 
   if (error) {
+    console.error('Unable to create signed progress photo URL', {
+      normalizedPath,
+      code: error.statusCode,
+      message: error.message,
+    });
     if (
       error.statusCode === '404' ||
       /object not found|bucket not found/i.test(error.message)
@@ -38,7 +51,8 @@ export async function getSignedProgressPhotoUrl(
     throw error;
   }
   if (!data.signedUrl) {
-    throw new Error('Unable to create a signed progress photo URL.');
+    console.error('Signed progress photo URL was empty', { normalizedPath });
+    return null;
   }
 
   return data.signedUrl;

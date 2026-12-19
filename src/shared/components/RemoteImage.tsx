@@ -74,10 +74,14 @@ export function RemoteImage({
       {hasUri ? (
         <Animated.Image
           accessibilityLabel={accessibilityLabel}
-          onError={() => setStatus('error')}
-          onLoadEnd={() =>
-            setStatus((current) => (current === 'error' ? 'error' : 'loaded'))
-          }
+          onError={(event) => {
+            console.error('RemoteImage failed to load', {
+              uri,
+              error: event.nativeEvent,
+            });
+            setStatus('error');
+          }}
+          onLoad={() => setStatus('loaded')}
           onLoadStart={() => {
             opacity.setValue(0);
             setStatus('loading');

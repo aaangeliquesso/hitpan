@@ -117,4 +117,13 @@ create policy "progress_logs_delete_own" on public.progress_logs
 for delete to authenticated
 using ((select auth.uid()) = user_id);
 
+-- Keep the app's 0 = unrated convention compatible with existing databases.
+-- Existing constrained schemas may require 1-5 and reject 0 updates.
+alter table public.vanity_items
+  drop constraint if exists vanity_items_rating_check;
+
+alter table public.vanity_items
+  add constraint vanity_items_rating_check
+  check (rating is null or (rating >= 0 and rating <= 5));
+
 notify pgrst, 'reload schema';
