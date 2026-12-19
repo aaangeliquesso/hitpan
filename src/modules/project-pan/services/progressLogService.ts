@@ -37,6 +37,9 @@ export async function getSignedProgressPhotoUrl(
     }
     normalizedPath = decodeURIComponent(match[1]);
   }
+  normalizedPath = normalizedPath
+    .replace(/^\/+/, '')
+    .replace(/^progress-photos\//, '');
 
   const now = Date.now();
   const cached = signedUrlCache.get(normalizedPath);

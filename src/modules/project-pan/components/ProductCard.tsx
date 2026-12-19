@@ -77,6 +77,7 @@ export function ProductCard({
           style={styles.imageContainer}
         >
           <RemoteImage
+            key={imageUrl ?? item.id}
             accessibilityLabel={`${item.name} product photo`}
             iconSize={28}
             style={styles.image}

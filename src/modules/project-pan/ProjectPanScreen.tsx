@@ -514,28 +514,30 @@ export default function ProjectPanScreen() {
               : log.purchase_id === activePurchase?.id,
           );
           return (
-            <ProductCard
-              imageUrl={
-                activePurchaseLogs?.[0]?.photo_url ??
-                item.progress_logs?.[0]?.photo_url ??
-                item.image_url ??
-                undefined
-              }
-              item={item}
-              onPhotoPress={(uri) =>
-                setPhotoViewer({ uri, caption: item.name })
-              }
-              onLongPress={() => startSelection(item.id)}
-              onPress={() => {
-                if (isSelectionMode) {
-                  toggleSelection(item.id);
-                } else {
-                  openDetails(item);
+            <View key={item.id}>
+              <ProductCard
+                imageUrl={
+                  activePurchaseLogs?.[0]?.photo_url ??
+                  item.progress_logs?.[0]?.photo_url ??
+                  item.image_url ??
+                  undefined
                 }
-              }}
-              selected={selectedIds.has(item.id)}
-              selectionMode={isSelectionMode}
-            />
+                item={item}
+                onPhotoPress={(uri) =>
+                  setPhotoViewer({ uri, caption: item.name })
+                }
+                onLongPress={() => startSelection(item.id)}
+                onPress={() => {
+                  if (isSelectionMode) {
+                    toggleSelection(item.id);
+                  } else {
+                    openDetails(item);
+                  }
+                }}
+                selected={selectedIds.has(item.id)}
+                selectionMode={isSelectionMode}
+              />
+            </View>
           );
         }}
         renderSectionHeader={({ section }) => (

@@ -40,19 +40,15 @@ export function RemoteImage({
   }, [uri, opacity]);
 
   useEffect(() => {
-    if (status !== 'loaded') return;
-
-    Animated.timing(opacity, {
-      toValue: 1,
-      duration: 220,
-      useNativeDriver: true,
-    }).start();
-  }, [opacity, status]);
+    if (!uri?.trim()) return;
+    opacity.setValue(0);
+  }, [uri, opacity]);
 
   const hasUri = Boolean(uri?.trim());
 
   return (
     <View
+      key={uri ?? 'no-image'}
       style={[
         style,
         styles.container,
@@ -81,7 +77,10 @@ export function RemoteImage({
             });
             setStatus('error');
           }}
-          onLoad={() => setStatus('loaded')}
+          onLoad={() => {
+            opacity.setValue(1);
+            setStatus('loaded');
+          }}
           onLoadStart={() => {
             opacity.setValue(0);
             setStatus('loading');
@@ -92,7 +91,7 @@ export function RemoteImage({
             styles.image,
             {
               borderRadius: flattenedStyle?.borderRadius,
-              opacity,
+              opacity: status === 'loaded' ? 1 : 0,
             },
           ]}
         />

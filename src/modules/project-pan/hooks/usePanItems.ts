@@ -12,7 +12,8 @@ export function usePanItems() {
     setError(null);
 
     try {
-      setItems(await getPanItems());
+      const refreshedItems = await getPanItems();
+      setItems(refreshedItems);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause : new Error('Unable to load pan items.'),
