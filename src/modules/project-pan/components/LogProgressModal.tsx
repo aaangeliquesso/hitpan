@@ -64,6 +64,8 @@ export function LogProgressModal({
     useState(false);
   const [finishConfirmationVisible, setFinishConfirmationVisible] =
     useState(false);
+  const [photoRequiredWarningVisible, setPhotoRequiredWarningVisible] =
+    useState(false);
   const [notesFocused, setNotesFocused] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
@@ -95,6 +97,7 @@ export function LogProgressModal({
       setError(null);
       setCancelConfirmationVisible(false);
       setFinishConfirmationVisible(false);
+      setPhotoRequiredWarningVisible(false);
     }
   }, [currentProgress, visible]);
 
@@ -144,6 +147,7 @@ export function LogProgressModal({
 
       if (!result.canceled && result.assets[0]?.uri) {
         setImageUri(result.assets[0].uri);
+        setPhotoRequiredWarningVisible(false);
         setError(null);
       }
     } catch (cause) {
@@ -173,6 +177,7 @@ export function LogProgressModal({
 
       if (!result.canceled && result.assets[0]?.uri) {
         setImageUri(result.assets[0].uri);
+        setPhotoRequiredWarningVisible(false);
         setError(null);
       }
     } catch (cause) {
@@ -186,8 +191,10 @@ export function LogProgressModal({
   async function submit(confirmedFinish = false) {
     if (saving) return;
     if (!imageUri) {
+      setPhotoRequiredWarningVisible(true);
       return;
     }
+    setPhotoRequiredWarningVisible(false);
 
     const completingProduct = progress === 100 && currentProgress < 100;
     if (completingProduct && !confirmedFinish) {
@@ -284,7 +291,10 @@ export function LogProgressModal({
               </View>
 
               <View style={styles.section}>
-                <Text style={styles.label}>Progress photo</Text>
+                <Text style={styles.label}>
+                  Progress photo
+                  <Text style={styles.requiredMark}>*</Text>
+                </Text>
                 {imageUri ? (
                   <View style={styles.photoPreviewCard}>
                     <View style={styles.previewContainer}>
@@ -368,7 +378,7 @@ export function LogProgressModal({
                     </Pressable>
                   </View>
                 )}
-                {!imageUri ? (
+                {photoRequiredWarningVisible ? (
                   <FieldWarning message="Add a photo to save this progress update." />
                 ) : null}
               </View>
@@ -412,7 +422,7 @@ export function LogProgressModal({
                   {saving ? (
                     <ActivityIndicator color={colors.backgroundPrimary} />
                   ) : (
-                    <Text style={styles.saveText}>Save update</Text>
+                    <Text style={styles.saveText}>Save progress</Text>
                   )}
                 </Pressable>
               </View>
@@ -509,6 +519,9 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 13,
     fontWeight: '600',
+  },
+  requiredMark: {
+    color: colors.error,
   },
   progressValue: {
     color: colors.brand,
