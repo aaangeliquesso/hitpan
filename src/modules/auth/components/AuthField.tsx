@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { colors, spacing } from '../../../shared/ui/theme';
+import { FieldWarning } from '../../../shared/components/FieldWarning';
 
 interface AuthFieldProps {
   label?: string;
@@ -76,7 +77,7 @@ export function AuthField({
           </Pressable>
         ) : null}
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <FieldWarning message={error} /> : null}
     </View>
   );
 }
@@ -114,14 +115,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   inputError: {
-    borderColor: colors.error,
-  },
-  error: {
-    marginTop: spacing.xs,
-    padding: spacing.sm,
-    color: colors.error,
-    backgroundColor: colors.errorSurface,
-    borderRadius: 8,
-    fontSize: 12,
+    borderColor: '#D6A94B',
   },
 });

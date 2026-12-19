@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useForm, useWatch } from 'react-hook-form';
 import { colors, spacing } from '../../../shared/ui/theme';
+import { FieldWarning } from '../../../shared/components/FieldWarning';
 import { clampProgressPercentage, ProgressInput } from './ProgressInput';
 
 interface EditProgressModalProps {
@@ -109,11 +110,7 @@ export function EditProgressModal({
                 name="progress"
               />
             </View>
-            {error ? (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {error}
-              </Text>
-            ) : null}
+            {error ? <FieldWarning message={error} /> : null}
             <View style={styles.actions}>
               <Pressable
                 accessibilityRole="button"
@@ -193,11 +190,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderRadius: 18,
     backgroundColor: colors.backgroundSecondary,
-  },
-  error: {
-    marginTop: spacing.md,
-    color: colors.error,
-    fontSize: 13,
   },
   actions: {
     marginTop: spacing.lg,

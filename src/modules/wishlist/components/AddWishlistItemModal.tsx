@@ -16,9 +16,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing } from '../../../shared/ui/theme';
 import { ConfirmationModal } from '../../../shared/components/ConfirmationModal';
+import { FieldWarning } from '../../../shared/components/FieldWarning';
 import type { CreateWishlistItemInput } from '../services/wishlistService';
-
-const FIELD_WARNING_COLOR = '#B7791F';
 
 interface AddWishlistItemModalProps {
   visible: boolean;
@@ -157,18 +156,7 @@ export function AddWishlistItemModal({
               ]}
               value={itemName}
             />
-            {nameWarning ? (
-              <View style={styles.nameWarning}>
-                <Ionicons
-                  color={FIELD_WARNING_COLOR}
-                  name="information-circle-outline"
-                  size={15}
-                />
-                <Text accessibilityRole="alert" style={styles.warningText}>
-                  {nameWarning}
-                </Text>
-              </View>
-            ) : null}
+            {nameWarning ? <FieldWarning message={nameWarning} /> : null}
 
             <View style={styles.toggleRow}>
               <View
@@ -218,13 +206,7 @@ export function AddWishlistItemModal({
               </View>
             </View>
 
-            {error ? (
-              <View style={styles.errorContainer}>
-                <Text accessibilityRole="alert" style={styles.error}>
-                  {error}
-                </Text>
-              </View>
-            ) : null}
+            {error ? <FieldWarning message={error} /> : null}
             <View style={styles.actions}>
               <Pressable
                 accessibilityRole="button"
@@ -322,16 +304,6 @@ const styles = StyleSheet.create({
   inputWithWarning: {
     marginBottom: spacing.xs,
   },
-  nameWarning: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginBottom: spacing.md,
-  },
-  warningText: {
-    color: FIELD_WARNING_COLOR,
-    fontSize: 12,
-  },
   toggleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -372,16 +344,6 @@ const styles = StyleSheet.create({
   toggleHint: {
     color: colors.mutedText,
     fontSize: 12,
-  },
-  error: {
-    color: colors.error,
-    fontSize: 12,
-  },
-  errorContainer: {
-    marginTop: spacing.sm,
-    padding: spacing.sm,
-    backgroundColor: colors.errorSurface,
-    borderRadius: 10,
   },
   actions: {
     marginTop: spacing.lg,

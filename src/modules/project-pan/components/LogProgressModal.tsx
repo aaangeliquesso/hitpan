@@ -21,6 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useForm, useWatch } from 'react-hook-form';
 import { ConfirmationModal } from '../../../shared/components/ConfirmationModal';
+import { FieldWarning } from '../../../shared/components/FieldWarning';
 import { RemoteImage } from '../../../shared/components/RemoteImage';
 import { colors, spacing } from '../../../shared/ui/theme';
 import { clampProgressPercentage, ProgressInput } from './ProgressInput';
@@ -185,7 +186,6 @@ export function LogProgressModal({
   async function submit(confirmedFinish = false) {
     if (saving) return;
     if (!imageUri) {
-      setError('Add a photo to save this progress update.');
       return;
     }
 
@@ -368,6 +368,9 @@ export function LogProgressModal({
                     </Pressable>
                   </View>
                 )}
+                {!imageUri ? (
+                  <FieldWarning message="Add a photo to save this progress update." />
+                ) : null}
               </View>
 
               <View style={styles.section}>
@@ -393,11 +396,7 @@ export function LogProgressModal({
                 </Text>
               </View>
 
-              {error ? (
-                <Text accessibilityRole="alert" style={styles.error}>
-                  {error}
-                </Text>
-              ) : null}
+              {error ? <FieldWarning message={error} /> : null}
 
               <View style={styles.actions}>
                 <Pressable
@@ -613,13 +612,6 @@ const styles = StyleSheet.create({
     color: '#777777',
     fontSize: 11,
     marginBottom: spacing.sm,
-  },
-  error: {
-    color: colors.error,
-    padding: spacing.sm,
-    backgroundColor: colors.errorSurface,
-    borderRadius: 8,
-    fontSize: 12,
   },
   actions: {
     marginTop: spacing.xs,
