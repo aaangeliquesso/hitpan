@@ -18,6 +18,7 @@ export interface NewPanItemInput {
   date_precision: 'year' | 'month' | 'day';
   current_progress: number;
   status?: VanityItem['status'];
+  purchases?: PurchaseEntry[];
 }
 
 export async function getPanItems(): Promise<VanityItem[]> {
@@ -70,9 +71,25 @@ export async function createPanItem(
     throw new Error('Sign in before adding a product.');
   }
 
-  const { data, error } = await supabase
-    .from('vanity_items')
-    .insert({
+  const purchaseId = input.purchases?.[0]?.id ?? 'purchase-1';
+  const purchasePayload =
+    input.purchases?.length
+      ? input.purchases
+      : [{
+          id: purchaseId,
+          purchaseNumber: 1,
+          isGift: input.acquisition_type === 'gifted',
+          price: input.acquisition_type === 'bought' ? input.price ?? null : null,
+          date: {
+            year: input.date_year,
+            ...(input.date_month ? { month: input.date_month } : {}),
+            ...(input.date_month && input.date_day ? { day: input.date_day } : {}),
+          },
+          status: 'in_progress' as const,
+          progressLogs: [],
+        }];
+
+  const createPayload = {
       user_id: user.id,
       name: input.name,
       brand: input.brand,
@@ -85,13 +102,59 @@ export async function createPanItem(
       date_month: input.date_month ?? null,
       date_day: input.date_day ?? null,
       date_precision: input.date_precision,
+      purchases: purchasePayload,
       current_progress: input.current_progress,
       status: input.current_progress === 100 ? 'finished' : 'active',
-    })
+  };
+  console.log('Creating vanity_items payload', createPayload);
+
+  let { data, error } = await supabase
+    .from('vanity_items')
+    .insert(createPayload)
     .select('*')
     .single<VanityItem>();
 
+  const missingSchemaColumn =
+    error?.code === 'PGRST204' ||
+    error?.code === '42703' ||
+    /column .* does not exist|could not find the .* column/i.test(
+      error?.message ?? '',
+    );
+
+  if (error && missingSchemaColumn) {
+    const legacyPayload = {
+      user_id: user.id,
+      name: input.name,
+      brand: input.brand,
+      variant: input.variant,
+      category: input.category,
+      price: input.price,
+      acquisition_type: input.acquisition_type,
+      acquired_on: input.acquired_on,
+      current_progress: input.current_progress,
+      status: input.current_progress === 100 ? 'finished' : 'active',
+    };
+    console.warn(
+      'New product columns unavailable; retrying with legacy vanity_items payload',
+      legacyPayload,
+    );
+    const fallback = await supabase
+      .from('vanity_items')
+      .insert(legacyPayload)
+      .select('*')
+      .single<VanityItem>();
+    data = fallback.data;
+    error = fallback.error;
+  }
+
   if (error) {
+    console.error('Supabase createPanItem failed', {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      payload: createPayload,
+    });
     throw error;
   }
   if (!data) {

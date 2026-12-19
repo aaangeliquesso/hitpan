@@ -428,7 +428,17 @@ export function AddPanItemModal({
     setError(null);
     setSaving(true);
     try {
-      await onSave({
+      const purchaseDate = {
+        year: Number(dateYear),
+        ...(dateMonth ? { month: Number(dateMonth) } : {}),
+        ...(dateMonth && dateDay ? { day: Number(dateDay) } : {}),
+      };
+      const datePrecision: NewPanItemInput['date_precision'] = dateMonth
+        ? dateDay
+          ? 'day'
+          : 'month'
+        : 'year';
+      const savePayload = {
         name: normalizedName,
         brand: normalizedBrand,
         ...(variant.trim() ? { variant: variant.trim() } : {}),
@@ -439,21 +449,31 @@ export function AddPanItemModal({
         date_year: Number(dateYear),
         date_month: dateMonth ? Number(dateMonth) : null,
         date_day: dateMonth && dateDay ? Number(dateDay) : null,
-        date_precision: dateMonth
-          ? dateDay
-            ? 'day'
-            : 'month'
-          : 'year',
+        date_precision: datePrecision,
         current_progress: initialItem?.current_progress ?? 0,
         rating: initialItem?.rating ?? 0,
+        purchases: initialItem?.purchases?.length
+          ? initialItem.purchases
+          : [{
+              id: 'purchase-1',
+              purchaseNumber: 1,
+              isGift: acquisitionType === 'gifted',
+              price: acquisitionType === 'bought' ? parsedPrice : null,
+              date: purchaseDate,
+              status: 'in_progress' as const,
+              progressLogs: [],
+            }],
         ...(initialItem
           ? {
               status: initialItem.status,
             }
           : {}),
-      });
+      };
+      console.log('Saving new product payload', savePayload);
+      await onSave(savePayload);
       onClose();
     } catch (cause) {
+      console.error('Unable to save product', cause);
       setError(
         cause instanceof Error
           ? cause.message
