@@ -167,7 +167,12 @@ export default function ProductDetailsScreen() {
     try {
       const loadedItem = await getPanItemById(id);
       setItem(loadedItem);
-      setSelectedPurchaseId(loadedItem.purchases?.[0]?.id ?? 'purchase-1');
+      const loadedPurchases = loadedItem.purchases ?? [];
+      const latestLoadedPurchase =
+        [...loadedPurchases].sort(
+          (left, right) => right.purchaseNumber - left.purchaseNumber,
+        )[0];
+      setSelectedPurchaseId(latestLoadedPurchase?.id ?? 'purchase-1');
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : 'Unable to load this product.',
@@ -468,9 +473,15 @@ export default function ProductDetailsScreen() {
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.purchaseTabs}
+                style={styles.purchaseTabsScroller}
               >
-                {purchases.map((purchase) => {
+                {[...purchases]
+                  .sort((left, right) =>
+                    right.purchaseNumber - left.purchaseNumber,
+                  )
+                  .map((purchase) => {
                   const selected = selectedPurchase?.id === purchase.id;
+                  const finished = purchasePillLabel(purchase).includes('Finished');
                   return (
                     <Pressable
                       key={purchase.id}
@@ -480,6 +491,13 @@ export default function ProductDetailsScreen() {
                         selected && styles.purchaseTabSelected,
                       ]}
                     >
+                      {finished ? (
+                        <Ionicons
+                          color={colors.success}
+                          name="checkmark-circle"
+                          size={13}
+                        />
+                      ) : null}
                       <Text
                         style={[
                           styles.purchaseTabText,
@@ -490,7 +508,7 @@ export default function ProductDetailsScreen() {
                       </Text>
                     </Pressable>
                   );
-                })}
+                  })}
               </ScrollView>
             ) : null}
 
@@ -881,25 +899,29 @@ const styles = StyleSheet.create({
     color: colors.success,
     backgroundColor: colors.backgroundSecondary,
   },
+  purchaseTabsScroller: {
+    alignSelf: 'stretch',
+    marginVertical: 14,
+  },
   purchaseTabs: {
     flexDirection: 'row',
     gap: spacing.xs,
-    paddingBottom: spacing.sm,
   },
   purchaseTab: {
-    height: 32,
+    height: 34,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    gap: 3,
+    paddingHorizontal: 10,
     backgroundColor: '#F2F3F5',
     borderWidth: 1,
     borderColor: '#E2E5E9',
-    borderRadius: 16,
+    borderRadius: 17,
   },
   purchaseTabSelected: {
     backgroundColor: '#E5E7EB',
     borderColor: '#374151',
-    borderWidth: 1.5,
   },
   purchaseTabText: {
     color: '#6B7280',

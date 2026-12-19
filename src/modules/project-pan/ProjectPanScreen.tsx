@@ -167,14 +167,20 @@ export default function ProjectPanScreen() {
   );
   const filteredItems = useMemo(
     () =>
-      items.filter(
-        (item) =>
-          matchesCategoryFilters(
-            item,
-            selectedFilters.categories,
-            customCategories,
-          ) && matchesStatusFilter(item, selectedFilters.status),
-      ),
+      items
+        .filter(
+          (item) =>
+            matchesCategoryFilters(
+              item,
+              selectedFilters.categories,
+              customCategories,
+            ) && matchesStatusFilter(item, selectedFilters.status),
+        )
+        .slice()
+        .sort(
+          (left, right) =>
+            Date.parse(right.created_at) - Date.parse(left.created_at),
+        ),
     [customCategories, items, selectedFilters],
   );
   const draftFilteredCount = useMemo(
