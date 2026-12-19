@@ -301,6 +301,40 @@ export default function ProductDetailsScreen() {
         ) : item ? (
           <ScrollView contentContainerStyle={styles.content}>
             <View style={styles.productCard}>
+              <View style={styles.cardIconActions}>
+                <Pressable
+                  accessibilityLabel="Edit product"
+                  accessibilityRole="button"
+                  onPress={() => setEditVisible(true)}
+                  style={({ pressed }) => [
+                    styles.cardIconButton,
+                    pressed && styles.productActionPressed,
+                  ]}
+                >
+                  <Ionicons color="#374151" name="create-outline" size={17} />
+                </Pressable>
+                <Pressable
+                  accessibilityLabel="Delete product"
+                  accessibilityRole="button"
+                  disabled={deleting}
+                  onPress={confirmDelete}
+                  style={({ pressed }) => [
+                    styles.cardIconButton,
+                    styles.cardDeleteButton,
+                    pressed && styles.productActionPressed,
+                  ]}
+                >
+                  {deleting ? (
+                    <ActivityIndicator color={colors.error} size="small" />
+                  ) : (
+                    <Ionicons
+                      color={colors.error}
+                      name="trash-outline"
+                      size={17}
+                    />
+                  )}
+                </Pressable>
+              </View>
               <View style={styles.productHero}>
                 <Pressable
                   accessibilityRole="button"
@@ -365,47 +399,6 @@ export default function ProductDetailsScreen() {
                       )
                     : ''}
                 </Text>
-              </View>
-              <View style={styles.productActions}>
-                <Pressable
-                  accessibilityLabel="Edit product"
-                  accessibilityRole="button"
-                  onPress={() => setEditVisible(true)}
-                  style={({ pressed }) => [
-                    styles.productActionButton,
-                    styles.editProductButton,
-                    pressed && styles.productActionPressed,
-                  ]}
-                >
-                  <Ionicons
-                    color={colors.neutralIcon}
-                    name="create-outline"
-                    size={17}
-                  />
-                  <Text style={styles.editProductText}>Edit product</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityLabel="Delete product"
-                  accessibilityRole="button"
-                  disabled={deleting}
-                  onPress={confirmDelete}
-                  style={({ pressed }) => [
-                    styles.productActionButton,
-                    styles.deleteProductButton,
-                    pressed && styles.productActionPressed,
-                  ]}
-                >
-                  {deleting ? (
-                    <ActivityIndicator color={colors.error} size="small" />
-                  ) : (
-                    <Ionicons
-                      color={colors.error}
-                      name="trash-outline"
-                      size={17}
-                    />
-                  )}
-                  <Text style={styles.deleteProductText}>Delete</Text>
-                </Pressable>
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -748,6 +741,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   productCard: {
+    position: 'relative',
     padding: spacing.md,
     backgroundColor: colors.backgroundPrimary,
     borderColor: colors.border,
@@ -764,6 +758,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    paddingRight: 78,
   },
   productImage: {
     width: 88,
@@ -776,12 +771,35 @@ const styles = StyleSheet.create({
     minWidth: 0,
     justifyContent: 'center',
     gap: spacing.xs,
+    paddingRight: 2,
+  },
+  cardIconActions: {
+    position: 'absolute',
+    top: spacing.md,
+    right: spacing.md,
+    flexDirection: 'row',
+    gap: 6,
+    zIndex: 2,
+  },
+  cardIconButton: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F2F3F5',
+    borderWidth: 1,
+    borderColor: '#E2E5E9',
+    borderRadius: 17,
+  },
+  cardDeleteButton: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FEE2E2',
   },
   productName: {
     color: colors.text,
-    fontSize: 19,
+    fontSize: 17,
     fontWeight: '700',
-    lineHeight: 24,
+    lineHeight: 21,
   },
   productSubtitle: {
     color: colors.textSecondary,
@@ -826,10 +844,6 @@ const styles = StyleSheet.create({
   giftBadge: {
     color: colors.success,
     backgroundColor: colors.backgroundSecondary,
-  },
-  productActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
   },
   purchaseTabs: {
     flexDirection: 'row',
