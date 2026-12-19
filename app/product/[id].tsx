@@ -722,8 +722,15 @@ export default function ProductDetailsScreen() {
           [...purchases].reverse().find((purchase) => !purchase.isGift)?.price ??
           undefined
         }
+        nextEntryNumber={
+          purchases.reduce(
+            (maximum, purchase) => Math.max(maximum, purchase.purchaseNumber),
+            0,
+          ) + 1
+        }
         onClose={() => setAddPurchaseVisible(false)}
         onSave={(purchase) => void saveAnotherPurchase(purchase)}
+        productName={item?.name ?? 'Product'}
         visible={addPurchaseVisible}
       />
       <ConfirmationModal
