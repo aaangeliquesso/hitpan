@@ -421,6 +421,7 @@ export function LogProgressModal({
           </SafeAreaView>
         </View>
         <ConfirmationModal
+          cancelText="Keep editing"
           confirmText="Discard"
           loading={saving}
           message="Your progress update will be lost."
