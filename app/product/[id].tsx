@@ -12,7 +12,6 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BrandWordmark } from '../../src/shared/components/BrandWordmark';
 import { ConfirmationModal } from '../../src/shared/components/ConfirmationModal';
 import { PhotoViewerModal } from '../../src/shared/components/PhotoViewerModal';
 import { RemoteImage } from '../../src/shared/components/RemoteImage';
@@ -294,7 +293,6 @@ export default function ProductDetailsScreen() {
           >
             <Ionicons color={colors.neutralIcon} name="arrow-back" size={22} />
           </Pressable>
-          <BrandWordmark width={112} />
         </View>
         {loading ? (
           <ActivityIndicator color={colors.neutralIcon} style={styles.loader} />
@@ -730,10 +728,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.backgroundPrimary,
   },
   header: {
-    height: 66,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: spacing.xs,
+    paddingTop: 0,
     backgroundColor: colors.backgroundPrimary,
   },
   backButton: {
@@ -746,6 +744,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: spacing.md,
+    paddingTop: 2,
     paddingBottom: spacing.xl,
   },
   productCard: {
