@@ -39,7 +39,6 @@ import {
   updateProgressLogPercentage,
 } from '../../src/modules/project-pan/services/progressLogService';
 import {
-  getCurrentProgressPercentage,
   getProgressTextColor,
 } from '../../src/modules/project-pan/progress';
 import { useProgressLogs } from '../../src/modules/project-pan/hooks/useProgressLogs';
@@ -101,12 +100,40 @@ export default function ProductDetailsScreen() {
       ? !log.purchase_id || log.purchase_id === 'purchase-1'
       : log.purchase_id === selectedPurchase?.id,
   );
-  const progressPercentage = item
-    ? getCurrentProgressPercentage(item, selectedLogs[0])
-    : 0;
+  const progressPercentage =
+    selectedLogs[0]?.progress_percentage ??
+    (selectedPurchase?.status === 'finished' ? 100 : 0);
   const isProductFinished = progressPercentage === 100;
   const productImageUrl =
     selectedLogs[0]?.photo_url ?? item?.image_url ?? undefined;
+
+  const purchasedCount = purchases.length;
+  const giftedCount = purchases.filter((purchase) => purchase.isGift).length;
+  const boughtTotal = purchases.reduce(
+    (total, purchase) =>
+      purchase.isGift ? total : total + (purchase.price ?? 0),
+    0,
+  );
+  const ownershipSummary =
+    giftedCount === purchasedCount
+      ? `Owned ${purchasedCount}x · All gifted`
+      : giftedCount === 0
+        ? `Owned ${purchasedCount}x · ₱${boughtTotal.toLocaleString()} total`
+        : `Owned ${purchasedCount}x (${giftedCount} gifted) · ₱${boughtTotal.toLocaleString()} total`;
+
+  function purchasePillLabel(purchase: PurchaseEntry) {
+    const purchaseLogs = logs.filter((log) =>
+      purchase.id === 'purchase-1'
+        ? !log.purchase_id || log.purchase_id === 'purchase-1'
+        : log.purchase_id === purchase.id,
+    );
+    const percentage =
+      purchaseLogs[0]?.progress_percentage ??
+      (purchase.status === 'finished' ? 100 : 0);
+    return percentage === 100
+      ? `#${purchase.purchaseNumber} · Finished`
+      : `#${purchase.purchaseNumber} · ${percentage}%`;
+  }
 
   const loadItem = useCallback(async () => {
     setLoading(true);
@@ -304,11 +331,19 @@ export default function ProductDetailsScreen() {
                     >
                       {item.category}
                     </Text>
-                    {item.acquisition_type === 'gifted' ? (
+                    {selectedPurchase?.isGift ? (
                       <Text style={[styles.badge, styles.giftBadge]}>Gift</Text>
-                    ) : typeof item.price === 'number' ? (
+                    ) : typeof selectedPurchase?.price === 'number' ? (
                       <Text style={[styles.badge, styles.priceBadge]}>
-                        ₱{item.price.toLocaleString()}
+                        ₱{selectedPurchase.price.toLocaleString()}
+                      </Text>
+                    ) : null}
+                    {purchasedCount >= 2 ? (
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.badge, styles.ownershipSummaryBadge]}
+                      >
+                        {ownershipSummary}
                       </Text>
                     ) : null}
                   </View>
@@ -322,7 +357,7 @@ export default function ProductDetailsScreen() {
                 />
                 <Text style={styles.acquiredDate}>
                   {selectedPurchase?.isGift
-                    ? 'Received on'
+                    ? 'Gifted on'
                     : 'Bought on'}{' '}
                   {selectedPurchase
                     ? formatPartialDate(
@@ -333,22 +368,6 @@ export default function ProductDetailsScreen() {
                     : ''}
                 </Text>
               </View>
-              {purchases.length > 1 ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.purchaseTabs}>
-                  {purchases.map((purchase) => (
-                    <Pressable
-                      key={purchase.id}
-                      onPress={() => setSelectedPurchaseId(purchase.id)}
-                      style={[
-                        styles.purchaseTab,
-                        selectedPurchase?.id === purchase.id && styles.purchaseTabSelected,
-                      ]}
-                    >
-                      <Text style={styles.purchaseTabText}>#{purchase.purchaseNumber}</Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              ) : null}
               <View style={styles.productActions}>
                 <Pressable
                   accessibilityLabel="Edit product"
@@ -425,6 +444,37 @@ export default function ProductDetailsScreen() {
                 </View>
               </Pressable>
             </View>
+
+            {purchases.length >= 2 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.purchaseTabs}
+              >
+                {purchases.map((purchase) => {
+                  const selected = selectedPurchase?.id === purchase.id;
+                  return (
+                    <Pressable
+                      key={purchase.id}
+                      onPress={() => setSelectedPurchaseId(purchase.id)}
+                      style={[
+                        styles.purchaseTab,
+                        selected && styles.purchaseTabSelected,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.purchaseTabText,
+                          selected && styles.purchaseTabTextSelected,
+                        ]}
+                      >
+                        {purchasePillLabel(purchase)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
 
             <View
               style={[
@@ -783,27 +833,38 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   purchaseTabs: {
-    flexGrow: 0,
-    marginBottom: spacing.sm,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingBottom: spacing.sm,
   },
   purchaseTab: {
-    height: 34,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
-    marginRight: 6,
     backgroundColor: '#F2F3F5',
     borderWidth: 1,
     borderColor: '#E2E5E9',
-    borderRadius: 17,
+    borderRadius: 16,
   },
   purchaseTabSelected: {
+    backgroundColor: '#E5E7EB',
     borderColor: '#374151',
+    borderWidth: 1.5,
   },
   purchaseTabText: {
-    color: '#374151',
+    color: '#6B7280',
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
+  },
+  purchaseTabTextSelected: {
+    color: '#111827',
+  },
+  ownershipSummaryBadge: {
+    color: '#374151',
+    backgroundColor: '#F2F3F5',
+    borderWidth: 1,
+    borderColor: '#E2E5E9',
   },
   addAnotherButton: {
     height: 44,
