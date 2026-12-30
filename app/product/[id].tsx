@@ -709,20 +709,19 @@ export default function ProductDetailsScreen() {
                         styles.finishNoteFinished,
                       ]}
                     >
-                      {selectedPurchase.finishNote}
+                      Reason: {selectedPurchase.finishNote}
                     </Text>
                   ) : null}
-                  <Text
-                    style={[
-                      styles.progressSubtitle,
-                      isProductFinished && styles.progressSubtitleCompleted,
-                      !isProductFinished && styles.progressSubtitleInProgress,
-                    ]}
-                  >
-                    {!isProductFinished
-                      ? 'Keep logging your product use'
-                      : null}
-                  </Text>
+                  {!isProductFinished ? (
+                    <Text
+                      style={[
+                        styles.progressSubtitle,
+                        styles.progressSubtitleInProgress,
+                      ]}
+                    >
+                      Keep logging your product use
+                    </Text>
+                  ) : null}
                 </View>
                 <Text
                   style={[
@@ -929,7 +928,7 @@ export default function ProductDetailsScreen() {
             <View style={styles.finishReasonRow}>
               {(
                 [
-                  ['giveaway', 'Giveaway'],
+                  ['giveaway', 'Give away'],
                   ['trash', 'Throw away'],
                 ] as const
               ).map(([value, label]) => {
@@ -1382,6 +1381,7 @@ const styles = StyleSheet.create({
   },
   progressCardFinishedCompact: {
     gap: 0,
+    paddingBottom: spacing.sm,
   },
   progressCardNaturallyFinished: {
     backgroundColor: '#EEF7F0',
