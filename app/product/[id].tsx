@@ -1381,7 +1381,7 @@ const styles = StyleSheet.create({
   },
   progressCardFinishedCompact: {
     gap: 0,
-    paddingBottom: spacing.sm,
+    padding: spacing.md,
   },
   progressCardNaturallyFinished: {
     backgroundColor: '#EEF7F0',
