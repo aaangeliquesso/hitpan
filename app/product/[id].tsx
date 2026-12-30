@@ -2,16 +2,19 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmationModal } from '../../src/shared/components/ConfirmationModal';
 import { PhotoViewerModal } from '../../src/shared/components/PhotoViewerModal';
 import { RemoteImage } from '../../src/shared/components/RemoteImage';
@@ -49,6 +52,7 @@ import type { PurchaseEntry } from '../../src/types';
 
 export default function ProductDetailsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<VanityItem | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,6 +71,12 @@ export default function ProductDetailsScreen() {
   const [savingRating, setSavingRating] = useState(false);
   const [photoViewerVisible, setPhotoViewerVisible] = useState(false);
   const [addPurchaseVisible, setAddPurchaseVisible] = useState(false);
+  const [finishProgressVisible, setFinishProgressVisible] = useState(false);
+  const [finishReason, setFinishReason] = useState<
+    'empty' | 'giveaway' | 'trash'
+  >('empty');
+  const [finishNote, setFinishNote] = useState('');
+  const [savingFinish, setSavingFinish] = useState(false);
   const [selectedPurchaseId, setSelectedPurchaseId] = useState('purchase-1');
   const {
     logs,
@@ -104,7 +114,15 @@ export default function ProductDetailsScreen() {
     selectedLogs[0]?.progress_percentage ??
     selectedPurchase?.progress ??
     (selectedPurchase?.status === 'finished' ? 100 : 0);
-  const isProductFinished = progressPercentage === 100;
+  const isProductFinished = selectedPurchase?.status === 'finished';
+  const finishReasonLabel =
+    selectedPurchase?.finishReason === 'empty'
+      ? 'Empty / Used up'
+      : selectedPurchase?.finishReason === 'giveaway'
+        ? 'Giveaway'
+        : selectedPurchase?.finishReason === 'trash'
+          ? 'Trash'
+          : null;
   const productImageUrl =
     selectedLogs[0]?.photo_url ?? item?.image_url ?? undefined;
 
@@ -158,9 +176,66 @@ export default function ProductDetailsScreen() {
     const percentage =
       purchaseLogs[0]?.progress_percentage ??
       (purchase.status === 'finished' ? 100 : 0);
-    return percentage === 100
+    return purchase.status === 'finished'
       ? `#${purchase.purchaseNumber} · Finished`
       : `#${purchase.purchaseNumber} · ${percentage}%`;
+  }
+
+  function openFinishProgress() {
+    setFinishReason('empty');
+    setFinishNote('');
+    setFinishProgressVisible(true);
+  }
+
+  async function saveFinishedProgress() {
+    if (!item || !selectedPurchase || savingFinish) return;
+
+    setSavingFinish(true);
+    try {
+      const purchaseId = selectedPurchase.id;
+      const nextProgress =
+        finishReason === 'empty' ? 100 : progressPercentage;
+
+      if (finishReason === 'empty') {
+        await createProgressLog({
+          vanityItemId: item.id,
+          progressPercentage: 100,
+          notes: finishNote.trim() || undefined,
+          purchaseId,
+        });
+      }
+
+      const updatedPurchases = purchases.map((purchase) =>
+        purchase.id === purchaseId
+          ? {
+              ...purchase,
+              status: 'finished' as const,
+              progress: nextProgress,
+              finishReason,
+              finishNote: finishNote.trim() || null,
+            }
+          : purchase,
+      );
+
+      const updatedItem = await updatePanItemPurchases(
+        item.id,
+        updatedPurchases,
+      );
+      setItem(
+        updatedItem.purchases
+          ? updatedItem
+          : { ...updatedItem, purchases: updatedPurchases },
+      );
+      await refreshLogs();
+      setFinishProgressVisible(false);
+    } catch (cause) {
+      Alert.alert(
+        'Progress not finished',
+        cause instanceof Error ? cause.message : 'Please try again.',
+      );
+    } finally {
+      setSavingFinish(false);
+    }
   }
 
   const loadItem = useCallback(async () => {
@@ -597,7 +672,9 @@ export default function ProductDetailsScreen() {
                     ]}
                   >
                     {isProductFinished
-                      ? "You've reached 100% completion"
+                        ? finishReasonLabel
+                          ? `Finished · ${finishReasonLabel}`
+                          : 'This purchase entry is finished'
                       : 'Keep logging your product use'}
                   </Text>
                 </View>
@@ -640,6 +717,25 @@ export default function ProductDetailsScreen() {
                     : 'Log progress now'}
                 </Text>
               </Pressable>
+              {selectedPurchase?.status === 'in_progress' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={openFinishProgress}
+                  style={({ pressed }) => [
+                    styles.finishProgressButton,
+                    pressed && styles.finishProgressButtonPressed,
+                  ]}
+                >
+                  <Text style={styles.finishProgressButtonText}>
+                    Finish progress
+                  </Text>
+                </Pressable>
+              ) : null}
+              {isProductFinished && selectedPurchase?.finishNote ? (
+                <Text style={styles.finishNote}>
+                  Note: {selectedPurchase.finishNote}
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.sectionHeading}>
@@ -755,6 +851,113 @@ export default function ProductDetailsScreen() {
         onSave={saveProgress}
         visible={logProgressVisible}
       />
+      <Modal
+        animationType="fade"
+        onRequestClose={() => {
+          if (!savingFinish) setFinishProgressVisible(false);
+        }}
+        transparent
+        visible={finishProgressVisible}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.finishModalOverlay}
+        >
+          <Pressable
+            accessibilityLabel="Close finish progress dialog"
+            disabled={savingFinish}
+            onPress={() => setFinishProgressVisible(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            style={[
+              styles.finishSheet,
+              { paddingBottom: Math.max(insets.bottom, 20) },
+            ]}
+          >
+            <View style={styles.finishSheetHeader}>
+              <View style={styles.finishSheetHeading}>
+                <Text style={styles.finishSheetTitle}>Finish progress</Text>
+                <Text numberOfLines={1} style={styles.finishSheetSubtitle}>
+                  {item?.name} · #{selectedPurchase?.purchaseNumber}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityLabel="Close finish progress dialog"
+                accessibilityRole="button"
+                disabled={savingFinish}
+                onPress={() => setFinishProgressVisible(false)}
+                style={styles.finishSheetClose}
+              >
+                <Ionicons color={colors.mutedText} name="close" size={22} />
+              </Pressable>
+            </View>
+            <Text style={styles.finishFieldLabel}>Reason</Text>
+            <View style={styles.finishReasonRow}>
+              {(
+                [
+                  ['empty', 'Empty / Used up'],
+                  ['giveaway', 'Giveaway'],
+                  ['trash', 'Trash'],
+                ] as const
+              ).map(([value, label]) => {
+                const selected = finishReason === value;
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={savingFinish}
+                    key={value}
+                    onPress={() => setFinishReason(value)}
+                    style={[
+                      styles.finishReasonChip,
+                      selected && styles.finishReasonChipSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.finishReasonText,
+                        selected && styles.finishReasonTextSelected,
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={styles.finishNoteLabelRow}>
+              <Text style={styles.finishFieldLabel}>Note (optional)</Text>
+              <Text style={styles.finishCharacterCount}>
+                {finishNote.length}/50
+              </Text>
+            </View>
+            <TextInput
+              editable={!savingFinish}
+              maxLength={50}
+              onChangeText={setFinishNote}
+              placeholder="Add a short note"
+              placeholderTextColor={colors.mutedText}
+              style={styles.finishNoteInput}
+              value={finishNote}
+            />
+            <Pressable
+              accessibilityRole="button"
+              disabled={savingFinish}
+              onPress={() => void saveFinishedProgress()}
+              style={[
+                styles.finishConfirmButton,
+                savingFinish && styles.finishConfirmButtonDisabled,
+              ]}
+            >
+              {savingFinish ? (
+                <ActivityIndicator color={colors.backgroundPrimary} />
+              ) : (
+                <Text style={styles.finishConfirmText}>Confirm finish</Text>
+              )}
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
       <CompletionCelebrationModal
         daysToFinish={daysToFinish}
         isApproximateDays={isApproximateDays}
@@ -1209,6 +1412,136 @@ const styles = StyleSheet.create({
   },
   logProgressButtonPressed: {
     opacity: 0.82,
+  },
+  finishProgressButton: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E5E9',
+    borderRadius: 12,
+    backgroundColor: '#F2F3F5',
+  },
+  finishProgressButtonPressed: {
+    opacity: 0.82,
+  },
+  finishProgressButtonText: {
+    color: '#374151',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  finishNote: {
+    color: colors.mutedText,
+    fontSize: 12,
+  },
+  finishModalOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+  },
+  finishSheet: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    backgroundColor: colors.backgroundPrimary,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
+  finishSheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  finishSheetHeading: {
+    flex: 1,
+    minWidth: 0,
+  },
+  finishSheetTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  finishSheetSubtitle: {
+    color: colors.mutedText,
+    fontSize: 13,
+    marginTop: 3,
+  },
+  finishSheetClose: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F2F3F5',
+    borderRadius: 18,
+  },
+  finishFieldLabel: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  finishReasonRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+  },
+  finishReasonChip: {
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    backgroundColor: '#F2F3F5',
+    borderWidth: 1,
+    borderColor: '#E2E5E9',
+    borderRadius: 18,
+  },
+  finishReasonChipSelected: {
+    backgroundColor: '#374151',
+    borderColor: '#374151',
+  },
+  finishReasonText: {
+    color: '#6B7280',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  finishReasonTextSelected: {
+    color: colors.backgroundPrimary,
+  },
+  finishNoteLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.lg,
+  },
+  finishCharacterCount: {
+    color: colors.mutedText,
+    fontSize: 12,
+  },
+  finishNoteInput: {
+    minHeight: 44,
+    marginTop: spacing.sm,
+    paddingHorizontal: 12,
+    color: colors.text,
+    backgroundColor: '#F2F3F5',
+    borderWidth: 1,
+    borderColor: '#E2E5E9',
+    borderRadius: 12,
+  },
+  finishConfirmButton: {
+    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.lg,
+    backgroundColor: '#7A2033',
+    borderRadius: 12,
+  },
+  finishConfirmButtonDisabled: {
+    opacity: 0.7,
+  },
+  finishConfirmText: {
+    color: colors.backgroundPrimary,
+    fontSize: 14,
+    fontWeight: '700',
   },
   sectionHeading: {
     flexDirection: 'row',

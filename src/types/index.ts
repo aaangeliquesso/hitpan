@@ -38,6 +38,8 @@ export interface PurchaseEntry {
   };
   status: 'in_progress' | 'finished';
   progress?: number;
+  finishReason?: 'empty' | 'giveaway' | 'trash' | null;
+  finishNote?: string | null;
   progressLogs: ProgressLog[];
 }
 

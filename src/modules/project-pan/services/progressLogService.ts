@@ -97,7 +97,7 @@ export interface CreateProgressLogInput {
   vanityItemId: string;
   progressPercentage: number;
   notes?: string;
-  imageUri: string;
+  imageUri?: string;
   purchaseId?: string;
 }
 
@@ -155,18 +155,16 @@ export async function createProgressLog(
     throw new Error('Sign in before logging progress.');
   }
 
-  const uploadedPhoto = await uploadProgressPhoto(
-    input.imageUri,
-    user.id,
-    input.vanityItemId,
-  );
+  const uploadedPhoto = input.imageUri
+    ? await uploadProgressPhoto(input.imageUri, user.id, input.vanityItemId)
+    : null;
 
   const { data, error } = await supabase
     .from('progress_logs')
     .insert({
       vanity_item_id: input.vanityItemId,
       user_id: user.id,
-      photo_url: uploadedPhoto.path,
+      photo_url: uploadedPhoto?.path ?? null,
       progress_percentage: input.progressPercentage,
       notes: input.notes?.trim() || null,
       logged_at: new Date().toISOString(),
@@ -176,14 +174,16 @@ export async function createProgressLog(
     .single<ProgressLog>();
 
   if (error || !data) {
-    const { error: cleanupError } = await supabase.storage
-      .from(PROGRESS_PHOTOS_BUCKET)
-      .remove([uploadedPhoto.path]);
+    if (uploadedPhoto) {
+      const { error: cleanupError } = await supabase.storage
+        .from(PROGRESS_PHOTOS_BUCKET)
+        .remove([uploadedPhoto.path]);
 
-    if (cleanupError) {
-      throw new Error(
-        `The progress entry could not be saved: ${error?.message ?? 'No entry was returned.'} The uploaded photo could not be removed: ${cleanupError.message}`,
-      );
+      if (cleanupError) {
+        throw new Error(
+          `The progress entry could not be saved: ${error?.message ?? 'No entry was returned.'} The uploaded photo could not be removed: ${cleanupError.message}`,
+        );
+      }
     }
     if (error) {
       throw error;

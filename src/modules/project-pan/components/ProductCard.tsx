@@ -116,6 +116,7 @@ export function ProductCard({
             <Text numberOfLines={1} style={styles.entryIndicator}>
               Owned {item.purchases.length}x · #
               {activePurchase?.purchaseNumber ?? item.purchases.length}
+              {activePurchase?.status === 'finished' ? ' · Finished' : ''}
             </Text>
           ) : null}
         </View>
