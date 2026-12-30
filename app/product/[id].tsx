@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ConfirmationModal } from '../../src/shared/components/ConfirmationModal';
 import { PhotoViewerModal } from '../../src/shared/components/PhotoViewerModal';
 import { RemoteImage } from '../../src/shared/components/RemoteImage';
@@ -52,7 +52,6 @@ import type { PurchaseEntry } from '../../src/types';
 
 export default function ProductDetailsScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<VanityItem | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,8 +72,8 @@ export default function ProductDetailsScreen() {
   const [addPurchaseVisible, setAddPurchaseVisible] = useState(false);
   const [finishProgressVisible, setFinishProgressVisible] = useState(false);
   const [finishReason, setFinishReason] = useState<
-    'empty' | 'giveaway' | 'trash'
-  >('empty');
+    'giveaway' | 'trash'
+  >('giveaway');
   const [finishNote, setFinishNote] = useState('');
   const [savingFinish, setSavingFinish] = useState(false);
   const [selectedPurchaseId, setSelectedPurchaseId] = useState('purchase-1');
@@ -116,13 +115,11 @@ export default function ProductDetailsScreen() {
     (selectedPurchase?.status === 'finished' ? 100 : 0);
   const isProductFinished = selectedPurchase?.status === 'finished';
   const finishReasonLabel =
-    selectedPurchase?.finishReason === 'empty'
-      ? 'Empty / Used up'
-      : selectedPurchase?.finishReason === 'giveaway'
-        ? 'Giveaway'
-        : selectedPurchase?.finishReason === 'trash'
-          ? 'Trash'
-          : null;
+    selectedPurchase?.finishReason === 'giveaway'
+      ? 'Giveaway'
+      : selectedPurchase?.finishReason === 'trash'
+        ? 'Trash'
+        : null;
   const productImageUrl =
     selectedLogs[0]?.photo_url ?? item?.image_url ?? undefined;
 
@@ -182,7 +179,7 @@ export default function ProductDetailsScreen() {
   }
 
   function openFinishProgress() {
-    setFinishReason('empty');
+    setFinishReason('giveaway');
     setFinishNote('');
     setFinishProgressVisible(true);
   }
@@ -193,17 +190,7 @@ export default function ProductDetailsScreen() {
     setSavingFinish(true);
     try {
       const purchaseId = selectedPurchase.id;
-      const nextProgress =
-        finishReason === 'empty' ? 100 : progressPercentage;
-
-      if (finishReason === 'empty') {
-        await createProgressLog({
-          vanityItemId: item.id,
-          progressPercentage: 100,
-          notes: finishNote.trim() || undefined,
-          purchaseId,
-        });
-      }
+      const nextProgress = progressPercentage;
 
       const updatedPurchases = purchases.map((purchase) =>
         purchase.id === purchaseId
@@ -856,6 +843,7 @@ export default function ProductDetailsScreen() {
         onRequestClose={() => {
           if (!savingFinish) setFinishProgressVisible(false);
         }}
+        statusBarTranslucent
         transparent
         visible={finishProgressVisible}
       >
@@ -869,12 +857,7 @@ export default function ProductDetailsScreen() {
             onPress={() => setFinishProgressVisible(false)}
             style={StyleSheet.absoluteFill}
           />
-          <View
-            style={[
-              styles.finishSheet,
-              { paddingBottom: Math.max(insets.bottom, 20) },
-            ]}
-          >
+          <SafeAreaView edges={['bottom']} style={styles.finishSheet}>
             <View style={styles.finishSheetHeader}>
               <View style={styles.finishSheetHeading}>
                 <Text style={styles.finishSheetTitle}>Finish progress</Text>
@@ -892,11 +875,10 @@ export default function ProductDetailsScreen() {
                 <Ionicons color={colors.mutedText} name="close" size={22} />
               </Pressable>
             </View>
-            <Text style={styles.finishFieldLabel}>Reason</Text>
+            <Text style={styles.finishReasonLabel}>Reason</Text>
             <View style={styles.finishReasonRow}>
               {(
                 [
-                  ['empty', 'Empty / Used up'],
                   ['giveaway', 'Giveaway'],
                   ['trash', 'Trash'],
                 ] as const
@@ -955,7 +937,7 @@ export default function ProductDetailsScreen() {
                 <Text style={styles.finishConfirmText}>Confirm finish</Text>
               )}
             </Pressable>
-          </View>
+          </SafeAreaView>
         </KeyboardAvoidingView>
       </Modal>
       <CompletionCelebrationModal
@@ -1440,8 +1422,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.4)',
   },
   finishSheet: {
+    width: '100%',
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
+    paddingBottom: 20,
     backgroundColor: colors.backgroundPrimary,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -1478,6 +1462,12 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 13,
     fontWeight: '700',
+  },
+  finishReasonLabel: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: spacing.lg,
   },
   finishReasonRow: {
     flexDirection: 'row',
