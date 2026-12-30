@@ -114,9 +114,13 @@ export default function ProductDetailsScreen() {
     selectedPurchase?.progress ??
     (selectedPurchase?.status === 'finished' ? 100 : 0);
   const isProductFinished = selectedPurchase?.status === 'finished';
+  const isNaturallyFinished =
+    isProductFinished &&
+    progressPercentage === 100 &&
+    !selectedPurchase?.finishReason;
   const finishReasonLabel =
     selectedPurchase?.finishReason === 'giveaway'
-      ? 'Product gave away'
+      ? 'Product given away'
       : selectedPurchase?.finishReason === 'trash'
         ? 'Product thrown away'
         : null;
@@ -629,6 +633,8 @@ export default function ProductDetailsScreen() {
               style={[
                 styles.progressCard,
                 isProductFinished && styles.progressCardCompleted,
+                isProductFinished && styles.progressCardFinishedCompact,
+                isNaturallyFinished && styles.progressCardNaturallyFinished,
                 isProductFinished &&
                   selectedPurchase?.finishReason === 'trash' &&
                   styles.progressCardThrownAway,
@@ -644,14 +650,18 @@ export default function ProductDetailsScreen() {
                     <Ionicons
                       color={
                         isProductFinished
-                          ? '#7A4E00'
+                          ? isNaturallyFinished
+                            ? colors.progressComplete
+                            : '#7A4E00'
                           : colors.brand
                       }
                       name={
                         isProductFinished
-                          ? selectedPurchase?.finishReason === 'trash'
-                            ? 'trash-outline'
-                            : 'gift-outline'
+                          ? isNaturallyFinished
+                            ? 'checkmark-circle'
+                            : selectedPurchase?.finishReason === 'trash'
+                              ? 'trash-outline'
+                              : 'gift-outline'
                           : 'trending-up-outline'
                       }
                       size={18}
@@ -662,13 +672,17 @@ export default function ProductDetailsScreen() {
                         isProductFinished && styles.progressTitleCompleted,
                         !isProductFinished && styles.progressTitleInProgress,
                         isProductFinished && {
-                          color: '#7A4E00',
+                          color: isNaturallyFinished
+                            ? colors.progressComplete
+                            : '#7A4E00',
                         },
                       ]}
                     >
-                      {isProductFinished
-                            ? finishReasonLabel === 'Product gave away'
-                              ? 'Product Gave Away'
+                      {isNaturallyFinished
+                        ? 'Product finished'
+                        : isProductFinished
+                            ? finishReasonLabel === 'Product given away'
+                              ? 'Product Given Away'
                               : finishReasonLabel === 'Product thrown away'
                                 ? 'Product Thrown Away'
                                 : 'Product finished'
@@ -714,7 +728,9 @@ export default function ProductDetailsScreen() {
                   style={[
                     styles.progressValue,
                     isProductFinished
-                      ? styles.progressValueFinished
+                      ? isNaturallyFinished
+                        ? styles.progressValueNaturallyFinished
+                        : styles.progressValueFinished
                       : { color: getProgressTextColor(progressPercentage) },
                   ]}
                 >
@@ -724,35 +740,25 @@ export default function ProductDetailsScreen() {
               {progressPercentage > 0 && !isProductFinished ? (
                 <ProgressBar progress={progressPercentage} />
               ) : null}
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setLogProgressVisible(true)}
-                style={({ pressed }) => [
-                  styles.logProgressButton,
-                  isProductFinished && styles.logProgressButtonCompleted,
-                  pressed && styles.logProgressButtonPressed,
-                ]}
-              >
-                <Ionicons
-                  color={
-                    isProductFinished
-                    ? '#7A4E00'
-                      : colors.backgroundPrimary
-                  }
-                  name={isProductFinished ? 'create-outline' : 'camera-outline'}
-                  size={18}
-                />
-                <Text
-                  style={[
-                    styles.logProgressButtonText,
-                    isProductFinished && styles.logProgressButtonTextCompleted,
+              {!isProductFinished ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setLogProgressVisible(true)}
+                  style={({ pressed }) => [
+                    styles.logProgressButton,
+                    pressed && styles.logProgressButtonPressed,
                   ]}
                 >
-                  {isProductFinished
-                    ? 'Log another update'
-                    : 'Log progress now'}
-                </Text>
-              </Pressable>
+                  <Ionicons
+                    color={colors.backgroundPrimary}
+                    name="camera-outline"
+                    size={18}
+                  />
+                  <Text style={styles.logProgressButtonText}>
+                    Log progress now
+                  </Text>
+                </Pressable>
+              ) : null}
               {selectedPurchase?.status === 'in_progress' ? (
                 <Pressable
                   accessibilityRole="button"
@@ -1374,6 +1380,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#FAF5E8',
     borderColor: '#E8DDBB',
   },
+  progressCardFinishedCompact: {
+    gap: 0,
+  },
+  progressCardNaturallyFinished: {
+    backgroundColor: '#EEF7F0',
+    borderColor: '#A7D7B1',
+  },
   progressCardThrownAway: {
     backgroundColor: '#FAF5E8',
     borderColor: '#E8DDBB',
@@ -1433,6 +1446,9 @@ const styles = StyleSheet.create({
   },
   progressValueFinished: {
     color: '#7A4E00',
+  },
+  progressValueNaturallyFinished: {
+    color: colors.progressComplete,
   },
   logProgressButton: {
     minHeight: 44,
