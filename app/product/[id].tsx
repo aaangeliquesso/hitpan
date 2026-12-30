@@ -116,10 +116,17 @@ export default function ProductDetailsScreen() {
   const isProductFinished = selectedPurchase?.status === 'finished';
   const finishReasonLabel =
     selectedPurchase?.finishReason === 'giveaway'
-      ? 'Giveaway'
+      ? 'Product gave away'
       : selectedPurchase?.finishReason === 'trash'
-        ? 'Trash'
+        ? 'Product thrown away'
         : null;
+  const finishedAtLabel = selectedPurchase?.finishedAt
+    ? new Date(selectedPurchase.finishedAt).toLocaleDateString(undefined, {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : null;
   const productImageUrl =
     selectedLogs[0]?.photo_url ?? item?.image_url ?? undefined;
 
@@ -174,7 +181,7 @@ export default function ProductDetailsScreen() {
       purchaseLogs[0]?.progress_percentage ??
       (purchase.status === 'finished' ? 100 : 0);
     return purchase.status === 'finished'
-      ? `#${purchase.purchaseNumber} · Finished`
+      ? `#${purchase.purchaseNumber}`
       : `#${purchase.purchaseNumber} · ${percentage}%`;
   }
 
@@ -191,6 +198,7 @@ export default function ProductDetailsScreen() {
     try {
       const purchaseId = selectedPurchase.id;
       const nextProgress = progressPercentage;
+      const finishedAt = new Date().toISOString();
 
       const updatedPurchases = purchases.map((purchase) =>
         purchase.id === purchaseId
@@ -200,6 +208,7 @@ export default function ProductDetailsScreen() {
               progress: nextProgress,
               finishReason,
               finishNote: finishNote.trim() || null,
+              finishedAt,
             }
           : purchase,
       );
@@ -620,21 +629,29 @@ export default function ProductDetailsScreen() {
               style={[
                 styles.progressCard,
                 isProductFinished && styles.progressCardCompleted,
+                isProductFinished &&
+                  selectedPurchase?.finishReason === 'trash' &&
+                  styles.progressCardThrownAway,
+                isProductFinished &&
+                  selectedPurchase?.finishReason === 'giveaway' &&
+                  styles.progressCardGivenAway,
                 !isProductFinished && styles.progressCardInProgress,
               ]}
             >
               <View style={styles.progressHeader}>
-                <View>
+                <View style={styles.progressHeaderText}>
                   <View style={styles.progressTitleLine}>
                     <Ionicons
                       color={
                         isProductFinished
-                          ? colors.progressComplete
+                          ? '#7A4E00'
                           : colors.brand
                       }
                       name={
                         isProductFinished
-                          ? 'checkmark-circle'
+                          ? selectedPurchase?.finishReason === 'trash'
+                            ? 'trash-outline'
+                            : 'gift-outline'
                           : 'trending-up-outline'
                       }
                       size={18}
@@ -644,13 +661,43 @@ export default function ProductDetailsScreen() {
                         styles.progressTitle,
                         isProductFinished && styles.progressTitleCompleted,
                         !isProductFinished && styles.progressTitleInProgress,
+                        isProductFinished && {
+                          color: '#7A4E00',
+                        },
                       ]}
                     >
                       {isProductFinished
-                        ? 'Product finished'
+                            ? finishReasonLabel === 'Product gave away'
+                              ? 'Product Gave Away'
+                              : finishReasonLabel === 'Product thrown away'
+                                ? 'Product Thrown Away'
+                                : 'Product finished'
                         : 'Product in progress'}
                     </Text>
                   </View>
+                  {isProductFinished && finishedAtLabel ? (
+                    <Text
+                      style={[
+                        styles.progressSubtitle,
+                        styles.progressSubtitleFinished,
+                      ]}
+                    >
+                      {selectedPurchase?.finishReason === 'giveaway'
+                        ? 'Gave away on '
+                        : 'Thrown away on '}
+                      {finishedAtLabel}
+                    </Text>
+                  ) : null}
+                  {isProductFinished && selectedPurchase?.finishNote ? (
+                    <Text
+                      style={[
+                        styles.finishNote,
+                        styles.finishNoteFinished,
+                      ]}
+                    >
+                      {selectedPurchase.finishNote}
+                    </Text>
+                  ) : null}
                   <Text
                     style={[
                       styles.progressSubtitle,
@@ -658,23 +705,25 @@ export default function ProductDetailsScreen() {
                       !isProductFinished && styles.progressSubtitleInProgress,
                     ]}
                   >
-                    {isProductFinished
-                        ? finishReasonLabel
-                          ? `Finished · ${finishReasonLabel}`
-                          : 'This purchase entry is finished'
-                      : 'Keep logging your product use'}
+                    {!isProductFinished
+                      ? 'Keep logging your product use'
+                      : null}
                   </Text>
                 </View>
                 <Text
                   style={[
                     styles.progressValue,
-                    { color: getProgressTextColor(progressPercentage) },
+                    isProductFinished
+                      ? styles.progressValueFinished
+                      : { color: getProgressTextColor(progressPercentage) },
                   ]}
                 >
                   {progressPercentage}%
                 </Text>
               </View>
-              <ProgressBar progress={progressPercentage} />
+              {progressPercentage > 0 && !isProductFinished ? (
+                <ProgressBar progress={progressPercentage} />
+              ) : null}
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setLogProgressVisible(true)}
@@ -687,7 +736,7 @@ export default function ProductDetailsScreen() {
                 <Ionicons
                   color={
                     isProductFinished
-                      ? colors.progressComplete
+                    ? '#7A4E00'
                       : colors.backgroundPrimary
                   }
                   name={isProductFinished ? 'create-outline' : 'camera-outline'}
@@ -717,11 +766,6 @@ export default function ProductDetailsScreen() {
                     Finish progress
                   </Text>
                 </Pressable>
-              ) : null}
-              {isProductFinished && selectedPurchase?.finishNote ? (
-                <Text style={styles.finishNote}>
-                  Note: {selectedPurchase.finishNote}
-                </Text>
               ) : null}
             </View>
 
@@ -880,7 +924,7 @@ export default function ProductDetailsScreen() {
               {(
                 [
                   ['giveaway', 'Giveaway'],
-                  ['trash', 'Trash'],
+                  ['trash', 'Throw away'],
                 ] as const
               ).map(([value, label]) => {
                 const selected = finishReason === value;
@@ -1327,8 +1371,16 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   progressCardCompleted: {
-    backgroundColor: colors.wishlistNeedSurface,
-    borderColor: colors.progressComplete,
+    backgroundColor: '#FAF5E8',
+    borderColor: '#E8DDBB',
+  },
+  progressCardThrownAway: {
+    backgroundColor: '#FAF5E8',
+    borderColor: '#E8DDBB',
+  },
+  progressCardGivenAway: {
+    backgroundColor: '#FAF5E8',
+    borderColor: '#E8DDBB',
   },
   progressCardInProgress: {
     backgroundColor: colors.brandSurface,
@@ -1336,8 +1388,13 @@ const styles = StyleSheet.create({
   },
   progressHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  progressHeaderText: {
+    flex: 1,
+    minWidth: 0,
   },
   progressTitle: {
     color: colors.text,
@@ -1350,7 +1407,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   progressTitleCompleted: {
-    color: colors.progressComplete,
+    color: '#7A4E00',
   },
   progressTitleInProgress: {
     color: colors.brand,
@@ -1361,7 +1418,10 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   progressSubtitleCompleted: {
-    color: colors.progressComplete,
+    color: colors.mutedText,
+  },
+  progressSubtitleFinished: {
+    color: '#7A4E00',
   },
   progressSubtitleInProgress: {
     color: colors.brand,
@@ -1369,6 +1429,10 @@ const styles = StyleSheet.create({
   progressValue: {
     fontSize: 18,
     fontWeight: '700',
+    marginTop: 1,
+  },
+  progressValueFinished: {
+    color: '#7A4E00',
   },
   logProgressButton: {
     minHeight: 44,
@@ -1381,7 +1445,7 @@ const styles = StyleSheet.create({
   },
   logProgressButtonCompleted: {
     borderWidth: 1,
-    borderColor: colors.progressComplete,
+    borderColor: '#E2E5E9',
     backgroundColor: colors.backgroundPrimary,
   },
   logProgressButtonText: {
@@ -1390,7 +1454,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   logProgressButtonTextCompleted: {
-    color: colors.progressComplete,
+    color: '#374151',
   },
   logProgressButtonPressed: {
     opacity: 0.82,
@@ -1413,6 +1477,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   finishNote: {
+    color: colors.mutedText,
+    fontSize: 12,
+    fontStyle: 'italic',
+  },
+  finishNoteFinished: {
+    color: '#7A4E00',
+  },
+  finishDate: {
     color: colors.mutedText,
     fontSize: 12,
   },

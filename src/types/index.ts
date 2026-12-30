@@ -40,6 +40,7 @@ export interface PurchaseEntry {
   progress?: number;
   finishReason?: 'giveaway' | 'trash' | null;
   finishNote?: string | null;
+  finishedAt?: string | null;
   progressLogs: ProgressLog[];
 }
 
