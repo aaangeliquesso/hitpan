@@ -36,7 +36,7 @@ import {
 import { getActivePurchase, isPurchaseFinished } from './purchaseState';
 import type { VanityItem } from '../../types';
 
-type StatusFilter = 'all' | 'in_progress' | 'finished';
+type StatusFilter = 'all' | 'in_progress' | 'finished' | 'decluttered';
 const activeView = 'products';
 
 const INSIGHTS_YEAR = 2026;
@@ -72,7 +72,21 @@ const STATUS_FILTER_OPTIONS: Array<{
   { label: 'All', value: 'all' },
   { label: 'In Progress', value: 'in_progress' },
   { label: 'Finished', value: 'finished' },
+  { label: 'Decluttered', value: 'decluttered' },
 ];
+
+function isDeclutteredItem(item: VanityItem): boolean {
+  return (
+    item.status === 'decluttered' ||
+    Boolean(
+      item.purchases?.some(
+        (purchase) =>
+          purchase.status === 'finished' &&
+          Boolean(purchase.finishReason),
+      ),
+    )
+  );
+}
 
 function matchesCategoryFilters(
   item: VanityItem,
@@ -99,9 +113,12 @@ function matchesStatusFilter(
 ): boolean {
   if (status === 'all') return true;
 
+  if (status === 'decluttered') return isDeclutteredItem(item);
+
   if (item.purchases?.length) {
     const finished = isPurchaseFinished(item);
-    return status === 'finished' ? finished : !finished;
+    if (status === 'finished') return finished && !isDeclutteredItem(item);
+    return !finished && !isDeclutteredItem(item);
   }
 
   const progress = getCurrentProgressPercentage(item, item.progress_logs?.[0]);
@@ -288,15 +305,20 @@ export default function ProjectPanScreen() {
 
   const productSections = useMemo(() => {
     const activeItems = filteredItems.filter((item) =>
-      item.purchases?.length
-        ? !isPurchaseFinished(item)
-        : getCurrentProgressPercentage(item, item.progress_logs?.[0]) < 100,
+      isDeclutteredItem(item)
+        ? false
+        : item.purchases?.length
+          ? !isPurchaseFinished(item)
+          : getCurrentProgressPercentage(item, item.progress_logs?.[0]) < 100,
     );
     const finishedItems = filteredItems.filter((item) =>
-      item.purchases?.length
-        ? isPurchaseFinished(item)
-        : getCurrentProgressPercentage(item, item.progress_logs?.[0]) === 100,
+      isDeclutteredItem(item)
+        ? false
+        : item.purchases?.length
+          ? isPurchaseFinished(item)
+          : getCurrentProgressPercentage(item, item.progress_logs?.[0]) === 100,
     );
+    const declutteredItems = filteredItems.filter(isDeclutteredItem);
 
     return [
       ...(activeItems.length
@@ -304,6 +326,9 @@ export default function ProjectPanScreen() {
         : []),
       ...(finishedItems.length
         ? [{ title: 'Finished', data: finishedItems }]
+        : []),
+      ...(declutteredItems.length
+        ? [{ title: 'Decluttered', data: declutteredItems }]
         : []),
     ];
   }, [filteredItems]);

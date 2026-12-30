@@ -299,7 +299,11 @@ export async function updatePanItemPurchases(
     .from('vanity_items')
     .update({
       purchases,
-      status: activePurchase?.status === 'finished' ? 'finished' : 'active',
+      status: activePurchase?.finishReason
+        ? 'decluttered'
+        : activePurchase?.status === 'finished'
+          ? 'finished'
+          : 'active',
       current_progress: activeProgress,
     })
     .eq('id', id)

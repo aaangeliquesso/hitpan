@@ -768,7 +768,7 @@ export default function ProductDetailsScreen() {
                   ]}
                 >
                   <Text style={styles.finishProgressButtonText}>
-                    Finish progress
+                    Declutter
                   </Text>
                 </Pressable>
               ) : null}
